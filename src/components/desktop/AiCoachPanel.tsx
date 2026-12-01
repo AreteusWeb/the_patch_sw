@@ -1834,8 +1834,7 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
               !historyLoading &&
               !openingSessionId && (
               <p className="text-[12px] text-[#6B7280] leading-[1.5] px-0.5">
-                Ask about training, recovery, hydration, or effort. This is
-                performance coaching — not medical advice.
+                Ask about training, recovery, hydration, or effort.
                 {voiceSupported && (
                   <>
                     {' '}
@@ -1933,6 +1932,9 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
                 </p>
               )}
             </div>
+            <p className="mb-1.5 truncate text-[9px] leading-none text-[#6B7280]">
+              This is performance coaching — not medical advice.
+            </p>
             <div className="flex items-end gap-2.5">
               <textarea
                 ref={inputRef}

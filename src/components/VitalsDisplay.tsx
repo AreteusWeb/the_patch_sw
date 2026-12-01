@@ -18,15 +18,32 @@ const SeverityArrows: React.FC<{ trend: 'up' | 'down' | 'stable'; severity: Seve
 };
 
 /**
- * Resolves user-friendly alert labels depending on the type of vital sign
- * and its current deviation trend (high/low).
+ * Heart-rate chip text from the reading, using the same cuts as
+ * useWebSocket applyDisplayVitals (moderate above 100 or below 55).
+ * Visibility stays on severity: a normal-range reading still hides
+ * only when severity is normal.
  */
-const getAlertLabel = (label: string, status: VitalStatus): string | null => {
+function heartRateChipLabel(value: number | string): 'High HR' | 'Low HR' | null {
+  const hr = typeof value === 'number' ? value : Number.NaN;
+  if (hr > 100) return 'High HR';
+  if (hr < 55) return 'Low HR';
+  return null;
+}
+
+/**
+ * Resolves user-friendly alert labels. Heart rate uses the value.
+ * The other signs still use trend direction.
+ */
+const getAlertLabel = (
+  label: string,
+  status: VitalStatus,
+  heldHrChip: 'High HR' | 'Low HR' | null,
+): string | null => {
   if (status.severity === 'normal') return null;
+  if (label === 'BPM') return heartRateChipLabel(status.value) ?? heldHrChip;
   const isHigh = status.trend === 'up';
   switch (label) {
     case 'Temperature':      return isHigh ? 'High Temp' : 'Low Temp';
-    case 'BPM':              return isHigh ? 'Elevated HR' : 'Low HR';
     case 'SpO2':             return 'Low SpO2';
     case 'Blood Pressure':   return isHigh ? 'High BP' : 'Low BP';
     case 'Respiratory Rate': return isHigh ? 'High Resp Rate' : 'Low Resp Rate';
@@ -56,6 +73,7 @@ const VitalCard: React.FC<{
 
   const stableSeverity = React.useRef<string>('normal');
   const stabilizeTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const heldHrChip = React.useRef<'High HR' | 'Low HR' | null>(null);
 
   React.useEffect(() => {
     const sev = status.severity;
@@ -92,8 +110,14 @@ const VitalCard: React.FC<{
   // Keep vitals visible while scrubbing history even if the socket dropped
   const showDash = !hasData;
 
+  if (label === 'BPM') {
+    const side = heartRateChipLabel(status.value);
+    if (side) heldHrChip.current = side;
+    if (stableStatus.severity === 'normal') heldHrChip.current = null;
+  }
+
   const alertLabel = !frozen && !dismissed && !!onAlertTap && !showDash
-    ? getAlertLabel(label, stableStatus)
+    ? getAlertLabel(label, stableStatus, heldHrChip.current)
     : null;
 
   const isXL = size === 'xl';

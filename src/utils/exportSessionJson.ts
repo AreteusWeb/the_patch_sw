@@ -5,6 +5,14 @@ import {
   getHrZone,
 } from './fitnessMetrics';
 import { buildTrainingLoadSnapshot } from '../lib/trainingLoad';
+import { isMockPatchMac } from '../lib/mockPatchSignal';
+import {
+  SHOW_ACTIVITY_SELECTOR,
+  SHOW_BATTERY,
+  SHOW_BLOOD_PRESSURE,
+  SHOW_STEPS,
+  SHOW_TEMPERATURE,
+} from '../lib/appConfig';
 
 function downloadJson(filename: string, data: unknown) {
   const blob = new Blob([JSON.stringify(data, null, 2)], {
@@ -56,10 +64,13 @@ export function exportSessionJson(kind: 'fitness' | 'clinical' = 'fitness') {
           ? new Date(now - durationSec * 1000).toISOString()
           : null;
 
+  const { steps, activityType, ...activityRest } = s.activity;
+
   const payload = {
     exportedAt: new Date(now).toISOString(),
     app: 'Areteus The Patch',
     layout: kind,
+    ...(isMockPatchMac(s.deviceMac) ? { source: 'mock' as const } : {}),
     patient: {
       displayName:
         s.currentUser?.displayName
@@ -73,7 +84,7 @@ export function exportSessionJson(kind: 'fitness' | 'clinical' = 'fitness') {
       isConnected: s.isConnected,
       status: s.connectionStatus,
       hasRealData: s.hasRealData,
-      batteryLevel: s.batteryLevel,
+      ...(SHOW_BATTERY ? { batteryLevel: s.batteryLevel } : {}),
     },
     session: {
       status: s.fitnessSessionStatus,
@@ -89,12 +100,14 @@ export function exportSessionJson(kind: 'fitness' | 'clinical' = 'fitness') {
       heartRate: s.vitals.heartRate,
       spo2: s.vitals.spo2,
       respirationRate: s.vitals.respirationRate,
-      temperature: s.vitals.temperature,
-      bloodPressure: s.vitals.bloodPressure,
+      ...(SHOW_TEMPERATURE ? { temperature: s.vitals.temperature } : {}),
+      ...(SHOW_BLOOD_PRESSURE ? { bloodPressure: s.vitals.bloodPressure } : {}),
       hrZone: zone.label,
     },
     activity: {
-      ...s.activity,
+      ...activityRest,
+      ...(SHOW_STEPS ? { steps } : {}),
+      ...(SHOW_ACTIVITY_SELECTOR ? { activityType } : {}),
       estimatedCalories: calories,
     },
     // Last-7-days summary of recorded training sessions (activity log, not a

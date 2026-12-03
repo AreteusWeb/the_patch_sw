@@ -13,6 +13,7 @@ import {
 import useStore from '../../store/useStore';
 import { API_BASE, SHOW_VOICE_VIDEO } from '../../lib/appConfig';
 import { buildTrainingLoadSnapshot } from '../../lib/trainingLoad';
+import { estimatedCaloriesForSnapshot } from '../../hooks/useCalorieElapsed';
 import { cn } from '../../utils/cn';
 import { useVoiceInput } from '../../hooks/useVoiceInput';
 import { useVoiceOutput } from '../../hooks/useVoiceOutput';
@@ -1199,6 +1200,7 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
     spo2: isSimulatedStream ? null : vitals.spo2.value,
     respirationRate: isSimulatedStream ? null : vitals.respirationRate.value,
     temperature: isSimulatedStream ? null : vitals.temperature.value,
+    estimatedCalories: estimatedCaloriesForSnapshot(),
     hasRealData: liveForCoach,
     // Recorded-session history, sent even when the patch isn't live.
     trainingLoad: buildTrainingLoadSnapshot(useStore.getState().trainingLoad),

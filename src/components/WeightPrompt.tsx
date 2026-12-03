@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Pencil } from 'lucide-react';
 import useStore from '../store/useStore';
+import { SHOW_CALORIES } from '../lib/appConfig';
 import { persistBodyWeightKg } from '../lib/userWeight';
 import { estimateCalories } from '../utils/fitnessMetrics';
 import { useCalorieElapsedSec } from '../hooks/useCalorieElapsed';
@@ -71,6 +72,8 @@ const WeightPrompt: React.FC<WeightPromptProps> = ({ layout, divider = true }) =
       setSaving(false);
     }
   };
+
+  if (!SHOW_CALORIES) return null;
 
   return (
     <>

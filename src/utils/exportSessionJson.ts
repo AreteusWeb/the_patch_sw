@@ -10,6 +10,7 @@ import {
   SHOW_ACTIVITY_SELECTOR,
   SHOW_BATTERY,
   SHOW_BLOOD_PRESSURE,
+  SHOW_CALORIES,
   SHOW_STEPS,
   SHOW_TEMPERATURE,
 } from '../lib/appConfig';
@@ -64,7 +65,7 @@ export function exportSessionJson(kind: 'fitness' | 'clinical' = 'fitness') {
           ? new Date(now - durationSec * 1000).toISOString()
           : null;
 
-  const { steps, activityType, ...activityRest } = s.activity;
+  const { steps, activityType, calories: activityCalories, ...activityRest } = s.activity;
 
   const payload = {
     exportedAt: new Date(now).toISOString(),
@@ -108,7 +109,9 @@ export function exportSessionJson(kind: 'fitness' | 'clinical' = 'fitness') {
       ...activityRest,
       ...(SHOW_STEPS ? { steps } : {}),
       ...(SHOW_ACTIVITY_SELECTOR ? { activityType } : {}),
-      estimatedCalories: calories,
+      ...(SHOW_CALORIES
+        ? { calories: activityCalories, estimatedCalories: calories }
+        : {}),
     },
     // Last-7-days summary of recorded training sessions (activity log, not a
     // physiological score). null when history isn't available (local mode,

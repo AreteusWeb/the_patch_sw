@@ -5,6 +5,7 @@ import { formatRelativeAgo } from '../../utils/formatRelativeAgo';
 import { useFitnessSessionElapsed } from '../../hooks/useFitnessSessionElapsed';
 import { exportSessionJson } from '../../utils/exportSessionJson';
 import WeightPrompt from '../WeightPrompt';
+import { SHOW_CALORIES } from '../../lib/appConfig';
 
 /**
  * DesktopStatusBar
@@ -73,8 +74,12 @@ const DesktopStatusBar: React.FC<DesktopStatusBarProps> = ({
             <span className="tabular-nums">
               Session Data: {sessionLabel}
             </span>
-            <span className="text-slate-700">•</span>
-            <WeightPrompt layout="bar" />
+            {SHOW_CALORIES && (
+              <>
+                <span className="text-slate-700">•</span>
+                <WeightPrompt layout="bar" />
+              </>
+            )}
             <span className="text-slate-700">•</span>
             <span>AI Last Analyzed: {analyzedLabel}</span>
             <span className="text-slate-700">•</span>

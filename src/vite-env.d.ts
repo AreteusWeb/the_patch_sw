@@ -10,4 +10,5 @@ interface ImportMetaEnv {
   readonly VITE_SHOW_STEPS?: string;
   readonly VITE_SHOW_BATTERY?: string;
   readonly VITE_SHOW_ECG_CONTROLS?: string;
+  readonly VITE_SHOW_CALORIES?: string;
 }

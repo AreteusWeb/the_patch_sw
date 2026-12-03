@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { API_BASE } from '../lib/appConfig';
 import useStore from '../store/useStore';
+import { estimatedCaloriesForSnapshot } from './useCalorieElapsed';
 import { buildTrainingLoadSnapshot } from '../lib/trainingLoad';
 import type { Vitals } from '../types';
 
@@ -44,6 +45,7 @@ function buildMetricsSnapshot(vitals: Vitals, hasRealData: boolean) {
     spo2: simulated ? null : vitals.spo2.value,
     respirationRate: simulated ? null : vitals.respirationRate.value,
     temperature: simulated ? null : vitals.temperature.value,
+    estimatedCalories: estimatedCaloriesForSnapshot(),
     hasRealData: simulated ? false : hasRealData,
     trainingLoad: buildTrainingLoadSnapshot(useStore.getState().trainingLoad),
   };

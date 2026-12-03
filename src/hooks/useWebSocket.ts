@@ -51,6 +51,7 @@ import type { EventType } from '../store/useStore';
 import { auth } from '../lib/firebase';
 import { WS_URL, IS_LOCAL_MODE, SWEEP_GRAPH_ENABLED } from '../lib/appConfig';
 import { sweepFeed } from '../lib/sweepFeed';
+import { isMockSignalRunning, setMockPacketSink } from '../lib/mockPatchSignal';
 import { SWEEP_SAMPLE_PERIOD_MS, resolvePacketStartMs } from '../lib/sweepGeometry';
 import {
   EMPTY_VITALS_TREND,
@@ -832,7 +833,7 @@ export const useWebSocket = () => {
 
     const stopSim = () => {
       if (simRef.current) { clearInterval(simRef.current); simRef.current = null; }
-      useStore.getState().setIsSimulatedStream(false);
+      if (!isMockSignalRunning()) useStore.getState().setIsSimulatedStream(false);
     };
 
     const startSim = () => {
@@ -878,9 +879,11 @@ export const useWebSocket = () => {
     closeSampleSession();
 
     const connect = () => {
-      setConnected(false);
-      setConnectionStatus('Connecting');
-      useStore.getState().setIsSimulatedStream(false);
+      if (!isMockSignalRunning()) {
+        setConnected(false);
+        setConnectionStatus('Connecting');
+        useStore.getState().setIsSimulatedStream(false);
+      }
       // Keep hasRealData / lastRealDataAt so UI can show STALE last values
       // while waiting for the patch (WAITING FOR PATCH).
       const ws = new WebSocket(WS_URL);
@@ -926,15 +929,15 @@ export const useWebSocket = () => {
         }
         try {
           const msg = JSON.parse(data as string);
-          if (msg.channels) handlePacket(msg);
+          if (msg.channels && !isMockSignalRunning()) handlePacket(msg);
 
-          if (msg.type === 'auth_ok') {
+          if (msg.type === 'auth_ok' && !isMockSignalRunning()) {
             // WS authenticated — still waiting for the physical patch to stream data.
             setConnected(false);
             setConnectionStatus('Connecting');
           }
 
-          if (msg.type === 'device_disconnected') {
+          if (msg.type === 'device_disconnected' && !isMockSignalRunning()) {
             setConnected(false);
             setConnectionStatus('Disconnected');
             // Keep hasRealData + last vitals → STALE UI (not NO_DATA wipe).
@@ -944,9 +947,11 @@ export const useWebSocket = () => {
       };
 
       ws.onclose = () => {
-        setConnected(false);
-        setConnectionStatus('Disconnected');
-        useStore.getState().setIsSimulatedStream(false);
+        if (!isMockSignalRunning()) {
+          setConnected(false);
+          setConnectionStatus('Disconnected');
+          useStore.getState().setIsSimulatedStream(false);
+        }
         // Keep hasRealData if we still have buffered history — scrubbing
         // past data must keep showing vitals after the stream ends (STALE).
         if (rings.current[LEAD_CHANNEL_INDEX['Lead II']].size === 0) {
@@ -964,7 +969,10 @@ export const useWebSocket = () => {
 
     connect();
 
+    setMockPacketSink((packet) => handlePacket(packet));
+
     return () => {
+      setMockPacketSink(null);
       clearTimeout(reconnect);
       if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
         wsRef.current.close();

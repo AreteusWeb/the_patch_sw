@@ -1,9 +1,11 @@
 /**
  * Browser stand-in for mock/mock-esp32-ui.cjs.
- * Speaks the device WebSocket only for The Patch Mock (AA:BB:CC:DD:EE:FF).
- * The server still stores those chunks; this does not invent a second path.
+ * The button feeds packets straight into the monitor (handlePacket).
+ * The WebSocket sender below is kept and not called, so nothing is written
+ * to the server or the ECG bucket from this path.
  */
 import { WS_URL } from './appConfig';
+import useStore from '../store/useStore';
 
 export const MOCK_PATCH_MAC = 'AA:BB:CC:DD:EE:FF';
 
@@ -29,11 +31,13 @@ const LEAD_SCALE: Record<string, number> = {
   V6: 0.8,
 };
 
+// ppgMv is the pulse peak (mV). The live SpO2 estimate is
+// 88 + (peakToPeak / 1200) * 2500, so these swings land on 98, 95, 97, 96.
 const VITAL_PHASES = [
-  { hr: 72, resp: 14, spo2: 98 },
-  { hr: 108, resp: 22, spo2: 95 },
-  { hr: 64, resp: 13, spo2: 97 },
-  { hr: 82, resp: 17, spo2: 96 },
+  { hr: 72, resp: 14, spo2: 98, ppgMv: 4.8 },
+  { hr: 108, resp: 22, spo2: 95, ppgMv: 3.36 },
+  { hr: 64, resp: 13, spo2: 97, ppgMv: 4.32 },
+  { hr: 82, resp: 17, spo2: 96, ppgMv: 3.84 },
 ];
 
 export function isMockPatchMac(mac: string | null | undefined): boolean {
@@ -64,25 +68,49 @@ function simEcgMv(t: number, hr: number): number {
 
 function sampleForChannel(name: string, sampleIndex: number): number {
   const t = sampleIndex / SAMPLE_RATE_HZ;
-  const { hr, resp, spo2 } = vitalsAtTime(t);
+  const { hr, resp, ppgMv } = vitalsAtTime(t);
   if (name === 'Resp') {
     return mvToRaw(Math.sin(t * 2 * Math.PI * resp / 60) * 2.2 + (Math.random() - 0.5) * 0.04);
   }
   if (name === 'PPG') {
     const phase = (t * hr / 60) % 1;
-    const amplitude = Math.max(0.25, (spo2 - 88) / 10);
-    return mvToRaw(Math.pow(Math.sin(phase * Math.PI), 2) * amplitude + Math.random() * 0.015);
+    return mvToRaw(Math.pow(Math.sin(phase * Math.PI), 2) * ppgMv + Math.random() * 0.015);
   }
   return mvToRaw(simEcgMv(t, hr) * (LEAD_SCALE[name] ?? 1));
 }
 
 type Listener = (running: boolean) => void;
 
+export type MockWavePacket = {
+  timestamp: number;
+  channels: { index: number; name: string; samples: number[] }[];
+};
+
+type PacketSink = (packet: MockWavePacket) => void;
+
 let socket: WebSocket | null = null;
 let timer: ReturnType<typeof setInterval> | null = null;
 let sampleCounter = 0;
 let running = false;
+let packetSink: PacketSink | null = null;
 const listeners = new Set<Listener>();
+
+/** useWebSocket registers this so local packets share the live rings and sweep. */
+export function setMockPacketSink(sink: PacketSink | null): void {
+  packetSink = sink;
+}
+
+function buildPacket(): MockWavePacket {
+  const channels = CHANNEL_NAMES.map((name, index) => {
+    const samples: number[] = [];
+    for (let s = 0; s < SAMPLES_PER_PACKET; s++) {
+      samples.push(sampleForChannel(name, sampleCounter + s));
+    }
+    return { index, name, samples };
+  });
+  sampleCounter += SAMPLES_PER_PACKET;
+  return { timestamp: Date.now(), channels };
+}
 
 function emit() {
   for (const listener of listeners) listener(running);
@@ -107,18 +135,14 @@ export function subscribeMockSignal(listener: Listener): () => void {
 
 function sendPacket(ws: WebSocket) {
   if (ws.readyState !== WebSocket.OPEN) return;
-  const channels = CHANNEL_NAMES.map((name, index) => {
-    const samples: number[] = [];
-    for (let s = 0; s < SAMPLES_PER_PACKET; s++) {
-      samples.push(sampleForChannel(name, sampleCounter + s));
-    }
-    return { index, name, samples };
-  });
-  sampleCounter += SAMPLES_PER_PACKET;
-  ws.send(JSON.stringify({ timestamp: Date.now(), channels }));
+  ws.send(JSON.stringify(buildPacket()));
 }
 
-export function startMockPatchSignal(): void {
+/**
+ * Unused. Kept so the old device-socket path (auth + GCS chunks) can be
+ * turned back on without rewriting it. The button calls startMockPatchSignal.
+ */
+function startMockPatchSignalOverWebSocket(): void {
   if (running || socket) return;
   sampleCounter = 0;
   running = true;
@@ -162,6 +186,25 @@ export function startMockPatchSignal(): void {
   };
 }
 
+/** Local demo. Does not open a device socket and does not call addEvent. */
+export function startMockPatchSignal(): void {
+  if (running) return;
+  sampleCounter = 0;
+  running = true;
+  emit();
+  useStore.getState().setIsSimulatedStream(true);
+
+  const pump = () => {
+    if (!running) return;
+    // handlePacket clears this flag unless its own simulator interval is set.
+    useStore.getState().setIsSimulatedStream(true);
+    packetSink?.(buildPacket());
+    if (running) useStore.getState().setIsSimulatedStream(true);
+  };
+  pump();
+  timer = setInterval(pump, PACKET_INTERVAL_MS);
+}
+
 export function stopMockPatchSignal(): void {
   clearPackets();
   const ws = socket;
@@ -170,4 +213,12 @@ export function stopMockPatchSignal(): void {
   running = false;
   if (wasRunning) emit();
   if (ws && ws.readyState !== WebSocket.CLOSED) ws.close();
+  if (wasRunning) {
+    const store = useStore.getState();
+    store.setIsSimulatedStream(false);
+    if (store.isConnected) {
+      store.setConnected(false);
+      store.setConnectionStatus('Disconnected');
+    }
+  }
 }

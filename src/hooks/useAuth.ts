@@ -15,6 +15,7 @@ import {
 } from '../lib/appConfig';
 import { loadLocalBodyWeightKg, parseBodyWeightKg } from '../lib/userWeight';
 import useStore from '../store/useStore';
+import { stopMockPatchSignal } from '../lib/mockPatchSignal';
 
 /** Firestore Timestamp | Date | epoch ms → epoch ms. */
 function createdAtToMs(value: unknown): number | null {
@@ -162,6 +163,7 @@ export async function login(email: string, password: string): Promise<void> {
  * (auto-login runs only once per load).
  */
 export async function logout(): Promise<void> {
+  stopMockPatchSignal();
   if (IS_LOCAL_MODE) {
     console.warn('[useAuth] logout() is a no-op in local mode (no Firebase).');
     return;

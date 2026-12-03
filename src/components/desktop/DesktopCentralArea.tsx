@@ -18,6 +18,7 @@ import { cn } from '../../utils/cn';
 import { useDataFreshness } from '../../hooks/useDataFreshness';
 import DataFreshnessBadge from '../DataFreshnessBadge';
 import MockSignalButton from '../MockSignalButton';
+import MockDataBadge from '../MockDataBadge';
 
 const MAX_HISTORY_SECONDS = 3600;
 
@@ -101,10 +102,11 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
           </div>
 
           <div className={cn(
-            'rounded-xl border border-white/5 overflow-hidden bg-[#0a0a0f] transition-opacity duration-300',
+            'relative rounded-xl border border-white/5 overflow-hidden bg-[#0a0a0f] transition-opacity duration-300',
             dimmed && 'opacity-50',
             ecgGridEnabled ? 'flex-shrink-0' : 'flex-1 min-h-[320px]'
           )}>
+            <MockDataBadge />
             {showSweep ? (
               <MultiChannelSweepCanvas
                 channels={DESKTOP_WAVEFORM_CHANNELS}

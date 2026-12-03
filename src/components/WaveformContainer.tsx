@@ -8,6 +8,7 @@ import { CH_RANGES, LEADS, LEAD_CHANNEL_INDEX } from '../hooks/useWebSocket';
 import { useDataFreshness } from '../hooks/useDataFreshness';
 import DataFreshnessBadge from './DataFreshnessBadge';
 import { resolveWaveformMode, type WaveformDrawMode } from '../lib/appConfig';
+import MockDataBadge from './MockDataBadge';
 
 // CHANGE: fixed indices for Resp/PPG, matching useWebSocket.ts's 11-slot
 // layout (0-7 ECG leads, 8 Resp, 9 PPG, 10 Temp-reserved). Named constants
@@ -137,6 +138,7 @@ const WaveformContainer: React.FC<WaveformContainerProps> = ({ waveforms, mode }
             <div className="absolute inset-0 opacity-[0.03] pointer-events-none"
               style={{ backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)', backgroundSize: '15px 15px' }}
             />
+            <MockDataBadge />
             {renderWave(wIdx, isEcgExpanded ? 500 : 96, liveColor, isEcgExpanded ? 2.5 : 1.5, isEcgExpanded)}
           </div>
         </div>
@@ -187,7 +189,8 @@ const WaveformContainer: React.FC<WaveformContainerProps> = ({ waveforms, mode }
         )}
       </div>
 
-      <div className={cn('flex flex-1 min-h-0 flex-col gap-0.5 overflow-hidden px-2 pb-1', dimmed && 'opacity-50')}>
+      <div className={cn('relative flex flex-1 min-h-0 flex-col gap-0.5 overflow-hidden px-2 pb-1', dimmed && 'opacity-50')}>
+        <MockDataBadge />
         {advancedEcgMode === 'All' ? (
           leads.map((label, i) => {
             const wIdx = waveformIndexForLead(i);

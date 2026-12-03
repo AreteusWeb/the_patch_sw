@@ -38,12 +38,13 @@ function vitalSeverityKey(vitals: Vitals): string {
 }
 
 function buildMetricsSnapshot(vitals: Vitals, hasRealData: boolean) {
+  const simulated = useStore.getState().isSimulatedStream;
   return {
-    heartRate: vitals.heartRate.value,
-    spo2: vitals.spo2.value,
-    respirationRate: vitals.respirationRate.value,
-    temperature: vitals.temperature.value,
-    hasRealData,
+    heartRate: simulated ? null : vitals.heartRate.value,
+    spo2: simulated ? null : vitals.spo2.value,
+    respirationRate: simulated ? null : vitals.respirationRate.value,
+    temperature: simulated ? null : vitals.temperature.value,
+    hasRealData: simulated ? false : hasRealData,
     trainingLoad: buildTrainingLoadSnapshot(useStore.getState().trainingLoad),
   };
 }

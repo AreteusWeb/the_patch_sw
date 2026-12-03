@@ -13,6 +13,7 @@ import { cn } from '../../utils/cn';
 import { useDataFreshness } from '../../hooks/useDataFreshness';
 import DataFreshnessBadge from '../DataFreshnessBadge';
 import MockSignalButton from '../MockSignalButton';
+import MockDataBadge from '../MockDataBadge';
 
 const MAX_HISTORY_SECONDS = 3600;
 
@@ -104,11 +105,12 @@ const FitnessCentralArea: React.FC<FitnessCentralAreaProps> = ({ waveforms, mode
           </div>
           <div
             className={cn(
-              'rounded-xl border border-white/5 overflow-hidden bg-[#0a0a0f] flex-shrink-0 transition-opacity duration-300',
+              'relative rounded-xl border border-white/5 overflow-hidden bg-[#0a0a0f] flex-shrink-0 transition-opacity duration-300',
               dimmed && 'opacity-50'
             )}
             style={channelsCanvasHeight != null ? { height: channelsCanvasHeight } : undefined}
           >
+            <MockDataBadge />
             {showSweep ? (
               <MultiChannelSweepCanvas
                 channels={DESKTOP_WAVEFORM_CHANNELS}

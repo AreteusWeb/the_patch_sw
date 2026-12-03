@@ -7,6 +7,7 @@ import { IS_LOCAL_MODE, AUTO_LOGIN_ENABLED } from '../lib/appConfig';
 import useStore from '../store/useStore';
 import { logout } from '../hooks/useAuth';
 import { cn } from '../utils/cn';
+import { isMockPatchMac, MOCK_PATCH_MAC } from '../lib/mockPatchSignal';
 
 // ─── Local mode: device list stored in localStorage ────────────────────────
 // In cloud mode this list lives in Firestore (users/{uid}.devices). In local
@@ -145,8 +146,16 @@ export default function DeviceSelectionScreen() {
   };
 
   // Handle deleting a device (localStorage in local mode, Firestore in cloud mode)
+  const listedDevices: Device[] = devices.some((d) => isMockPatchMac(d.mac))
+    ? devices
+    : [{ name: 'The Patch Mock', mac: MOCK_PATCH_MAC }, ...devices];
+
   const handleDeleteDevice = async (macToDelete: string) => {
     if (!currentUser) return;
+    if (!devices.some((d) => isMockPatchMac(macToDelete) ? isMockPatchMac(d.mac) : d.mac === macToDelete)) {
+      setConfirmDeleteMac(null);
+      return;
+    }
     try {
       const updatedDevices = devices.filter((d) => d.mac !== macToDelete);
 
@@ -263,7 +272,7 @@ export default function DeviceSelectionScreen() {
                 Retrieving active devices...
               </p>
             </div>
-          ) : devices.length === 0 ? (
+          ) : listedDevices.length === 0 ? (
             <div className="text-center py-10 sm:py-14 bg-slate-900/80 border border-slate-800/60 rounded-2xl p-5 sm:p-8 max-w-md mx-auto shadow-2xl">
               <div className="w-11 h-11 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center mx-auto text-slate-500 mb-4">
                 <Cpu size={20} />
@@ -283,8 +292,11 @@ export default function DeviceSelectionScreen() {
           ) : (
             <div className="w-full max-w-2xl md:max-w-none mx-auto">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
-                {devices.map((device) => {
+                {listedDevices.map((device) => {
                   const isDeleting = confirmDeleteMac === device.mac;
+                  const persisted = devices.some((d) =>
+                    isMockPatchMac(device.mac) ? isMockPatchMac(d.mac) : d.mac === device.mac
+                  );
 
                   return (
                     <div
@@ -328,6 +340,7 @@ export default function DeviceSelectionScreen() {
                             >
                               Open Monitor
                             </button>
+                            {persisted && (
                             <button
                               onClick={() => setConfirmDeleteMac(device.mac)}
                               className="w-11 h-11 flex items-center justify-center rounded-lg bg-slate-950/60 hover:bg-rose-500/10 border border-slate-800 hover:border-rose-500/20 text-slate-500 hover:text-rose-400 transition-all shrink-0"
@@ -335,6 +348,7 @@ export default function DeviceSelectionScreen() {
                             >
                               <Trash2 size={14} />
                             </button>
+                            )}
                           </div>
                         </div>
                       ) : (

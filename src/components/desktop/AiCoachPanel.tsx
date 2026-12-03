@@ -1195,10 +1195,10 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
   }, [isSpeaking, sessionLimitReached, startListening]);
 
   const buildMetricsSnapshot = () => ({
-    heartRate: vitals.heartRate.value,
-    spo2: vitals.spo2.value,
-    respirationRate: vitals.respirationRate.value,
-    temperature: vitals.temperature.value,
+    heartRate: isSimulatedStream ? null : vitals.heartRate.value,
+    spo2: isSimulatedStream ? null : vitals.spo2.value,
+    respirationRate: isSimulatedStream ? null : vitals.respirationRate.value,
+    temperature: isSimulatedStream ? null : vitals.temperature.value,
     hasRealData: liveForCoach,
     // Recorded-session history, sent even when the patch isn't live.
     trainingLoad: buildTrainingLoadSnapshot(useStore.getState().trainingLoad),

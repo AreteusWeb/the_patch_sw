@@ -24,6 +24,23 @@ body,
   background: transparent !important;
 }
 
+@keyframes mock-data-blink {
+  0%, 45% { opacity: 1; }
+  50%, 95% { opacity: 0.2; }
+  100% { opacity: 1; }
+}
+
+.mock-data-badge {
+  animation: mock-data-blink 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mock-data-badge {
+    animation: none;
+    opacity: 1;
+  }
+}
+
 @layer utilities {
   /* Teal track + thumb for desktop/mobile timeline scrubbers */
   .timeline-scrubber {

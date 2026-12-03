@@ -39,19 +39,27 @@ export default function RegisterScreen({ onBackToLogin }: RegisterScreenProps) {
   const [error,    setError]    = useState<string | null>(null);
   const [loading,  setLoading]  = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (e: React.FormEvent | null, skipMac = false) => {
+    e?.preventDefault();
     setError(null);
 
+    if (!name.trim() || !email.trim() || !password) {
+      setError('Name, email, and password are required.');
+      return;
+    }
     if (!acceptedLegal) {
       setError('Please agree to the Privacy Policy and Terms of Service.');
       return;
     }
 
-    const normalizedMac = normalizeMac(mac);
-    if (!normalizedMac) {
-      setError('Invalid MAC address. Expected format: 58:8C:81:56:41:78');
-      return;
+    const rawMac = skipMac ? '' : mac.trim();
+    let normalizedMac: string | null = null;
+    if (rawMac) {
+      normalizedMac = normalizeMac(rawMac);
+      if (!normalizedMac) {
+        setError('Invalid MAC address. Expected format: 58:8C:81:56:41:78');
+        return;
+      }
     }
     if (password.length < 6) {
       setError('Password must be at least 6 characters.');
@@ -71,8 +79,8 @@ export default function RegisterScreen({ onBackToLogin }: RegisterScreenProps) {
       // 2. Save displayName in the Auth profile
       await updateProfile(user, { displayName: name.trim() });
 
-      // 3. Create users/{uid} document in Firestore
-      // The MAC is saved once — useAuth loads it automatically on each login
+      // 3. Create users/{uid} document in Firestore.
+      // A skipped MAC stays null. The demo device is not written here.
       await setDoc(doc(db, 'users', user.uid), {
         email:       email.trim(),
         displayName: name.trim(),
@@ -98,7 +106,7 @@ export default function RegisterScreen({ onBackToLogin }: RegisterScreenProps) {
     }
   };
 
-  const isReady = name && email && password && mac && acceptedLegal && !loading;
+  const isReady = name && email && password && acceptedLegal && !loading;
 
   return (
     <div className="min-h-screen bg-black flex flex-col items-center justify-center px-6 relative overflow-hidden font-sans">
@@ -228,7 +236,6 @@ export default function RegisterScreen({ onBackToLogin }: RegisterScreenProps) {
                   value={mac}
                   onChange={e => setMac(e.target.value)}
                   placeholder="58:8C:81:56:41:78"
-                  required
                   disabled={loading}
                   spellCheck={false}
                   autoCapitalize="characters"
@@ -238,6 +245,14 @@ export default function RegisterScreen({ onBackToLogin }: RegisterScreenProps) {
               <p className="text-[9px] text-slate-600 ml-1 tracking-wide">
                 Found on the label of your The Patch device
               </p>
+              <button
+                type="button"
+                onClick={() => void handleSubmit(null, true)}
+                disabled={loading}
+                className="text-[10px] font-bold text-teal-400/90 hover:text-teal-300 uppercase tracking-widest ml-1 disabled:opacity-40"
+              >
+                No Patch yet? Continue with the demo device
+              </button>
             </div>
 
             {/* Legal acceptance — required before account creation */}

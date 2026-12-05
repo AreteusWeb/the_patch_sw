@@ -21,7 +21,7 @@ const ECG_COLORS = [
   '#a78bfa', // V6
 ] as const;
 
-/** All live device channels on one compact strip (8 ECG + Resp + PPG). */
+/** All live device channels on one compact strip (8 ECG + PPG + Resp). */
 export const DESKTOP_WAVEFORM_CHANNELS: DesktopWaveformChannel[] = [
   ...LEADS.map((label, i) => ({
     label,
@@ -32,17 +32,17 @@ export const DESKTOP_WAVEFORM_CHANNELS: DesktopWaveformChannel[] = [
     ecgScale: true,
   })),
   {
-    label: 'Resp',
-    index: 8,
-    color: '#34d399',
-    min: CH_RANGES[8][0],
-    max: CH_RANGES[8][1],
-  },
-  {
     label: 'SpO2 Pleth',
     index: 9,
     color: '#f472b6',
     min: CH_RANGES[9][0],
     max: CH_RANGES[9][1],
+  },
+  {
+    label: 'Resp',
+    index: 8,
+    color: '#34d399',
+    min: CH_RANGES[8][0],
+    max: CH_RANGES[8][1],
   },
 ];

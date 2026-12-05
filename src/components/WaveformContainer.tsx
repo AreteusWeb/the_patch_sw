@@ -31,7 +31,7 @@ interface WaveformContainerProps {
 /**
  * WaveformContainer Component.
  * Contains and coordinates multiple biological waveform display panels (ECG leads, Respiration, SpO2).
- * Operates in either Normal (single lead overlay) or Advanced (multi-lead array + Resp + SpO2 tracking grids) view modes.
+ * Operates in either Normal (single lead overlay) or Advanced (multi-lead array + SpO2 + Resp tracking grids) view modes.
  */
 const WaveformContainer: React.FC<WaveformContainerProps> = ({ waveforms, mode }) => {
   const viewMode = useStore(state => state.viewMode);
@@ -216,11 +216,6 @@ const WaveformContainer: React.FC<WaveformContainerProps> = ({ waveforms, mode }
           </div>
         )}
 
-        <div className="relative flex min-h-0 flex-col bg-slate-950/40 rounded border border-white/5" style={{ flex: '32 1 0%' }}>
-          <h4 className="absolute left-1 top-0.5 z-10 text-[8px] font-medium text-white uppercase tracking-widest">Resp Tracking</h4>
-          {renderWave(RESP_WAVEFORM_INDEX, 32, liveRespColor, 1, false, true)}
-        </div>
-
         <div className="relative flex min-h-0 flex-col bg-slate-950/40 rounded border border-white/5" style={{ flex: '40 1 0%' }}>
           <h4 className="absolute left-1 top-0.5 z-10 text-[8px] font-medium text-white uppercase tracking-widest">SpO2 Tracking</h4>
           {sweepLive ? (
@@ -239,6 +234,11 @@ const WaveformContainer: React.FC<WaveformContainerProps> = ({ waveforms, mode }
               ))}
             </div>
           )}
+        </div>
+
+        <div className="relative flex min-h-0 flex-col bg-slate-950/40 rounded border border-white/5" style={{ flex: '32 1 0%' }}>
+          <h4 className="absolute left-1 top-0.5 z-10 text-[8px] font-medium text-white uppercase tracking-widest">Resp Tracking</h4>
+          {renderWave(RESP_WAVEFORM_INDEX, 32, liveRespColor, 1, false, true)}
         </div>
       </div>
     </div>

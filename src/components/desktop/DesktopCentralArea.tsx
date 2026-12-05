@@ -90,7 +90,7 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
                 All Channels
               </h2>
               <span className="text-[10px] text-slate-600">
-                8 ECG - Resp - SpO2 
+                8 ECG - SpO2 - Resp 
               </span>
               <DataFreshnessBadge
                 freshness={freshness}

@@ -4,7 +4,8 @@ import useStore from '../../store/useStore';
 import MultiChannelWaveformCanvas from './MultiChannelWaveformCanvas';
 import MultiChannelSweepCanvas from './MultiChannelSweepCanvas';
 import { resolveWaveformMode, SHOW_ECG_CONTROLS, type WaveformDrawMode } from '../../lib/appConfig';
-import { DESKTOP_WAVEFORM_CHANNELS } from './desktopWaveformChannels';
+import { desktopChannelsForLeadView } from './desktopWaveformChannels';
+import DesktopLeadModeControl from './DesktopLeadModeControl';
 import EcgPaperControls from './EcgPaperControls';
 import { formatSessionClock, getHrZone } from '../../utils/fitnessMetrics';
 import { zoneColorForLabel } from '../../lib/sessionSummary';
@@ -34,6 +35,9 @@ const FitnessCentralArea: React.FC<FitnessCentralAreaProps> = ({ waveforms, mode
   const ecgGridEnabled = useStore(s => s.ecgGridEnabled);
   const ecgPaperSpeed = useStore(s => s.ecgPaperSpeed);
   const ecgGain = useStore(s => s.ecgGain);
+  const advancedEcgMode = useStore(s => s.advancedEcgMode);
+  const selectedLeadIndex = useStore(s => s.selectedLeadIndex);
+  const channels = desktopChannelsForLeadView(advancedEcgMode, selectedLeadIndex);
   const paperGrid = ecgGridEnabled ? 'subtle' : 'off';
 
   const isLive = historyOffset === 0;
@@ -77,9 +81,7 @@ const FitnessCentralArea: React.FC<FitnessCentralAreaProps> = ({ waveforms, mode
         <section className="relative z-10 flex flex-col flex-shrink-0 isolate">
           <div className="flex items-center justify-between mb-2 gap-3 flex-wrap flex-shrink-0">
             <div className="flex items-center gap-3">
-              <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">
-                All Channels
-              </h2>
+              <DesktopLeadModeControl />
               <div className="flex items-center gap-3 text-[10px]">
                 <DataFreshnessBadge
                   freshness={freshness}
@@ -113,7 +115,7 @@ const FitnessCentralArea: React.FC<FitnessCentralAreaProps> = ({ waveforms, mode
             <MockDataBadge />
             {showSweep ? (
               <MultiChannelSweepCanvas
-                channels={DESKTOP_WAVEFORM_CHANNELS}
+                channels={channels}
                 fill={ecgGridEnabled}
                 height={channelsCanvasHeight ?? 420}
                 minHeight={channelsCanvasHeight ?? 420}
@@ -122,7 +124,7 @@ const FitnessCentralArea: React.FC<FitnessCentralAreaProps> = ({ waveforms, mode
             ) : (
               <MultiChannelWaveformCanvas
                 waveforms={waveforms}
-                channels={DESKTOP_WAVEFORM_CHANNELS}
+                channels={channels}
                 fill={ecgGridEnabled}
                 height={channelsCanvasHeight ?? 420}
                 minHeight={channelsCanvasHeight ?? 420}

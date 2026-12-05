@@ -13,7 +13,8 @@ import {
   SHOW_TEMPERATURE,
   type WaveformDrawMode,
 } from '../../lib/appConfig';
-import { DESKTOP_WAVEFORM_CHANNELS } from './desktopWaveformChannels';
+import { desktopChannelsForLeadView } from './desktopWaveformChannels';
+import DesktopLeadModeControl from './DesktopLeadModeControl';
 import { cn } from '../../utils/cn';
 import { useDataFreshness } from '../../hooks/useDataFreshness';
 import DataFreshnessBadge from '../DataFreshnessBadge';
@@ -48,6 +49,9 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
   const ecgGridEnabled = useStore(s => s.ecgGridEnabled);
   const ecgPaperSpeed = useStore(s => s.ecgPaperSpeed);
   const ecgGain = useStore(s => s.ecgGain);
+  const advancedEcgMode = useStore(s => s.advancedEcgMode);
+  const selectedLeadIndex = useStore(s => s.selectedLeadIndex);
+  const channels = desktopChannelsForLeadView(advancedEcgMode, selectedLeadIndex);
 
   const paperGrid = ecgGridEnabled ? 'clinical' : 'off';
   const isLive = historyOffset === 0;
@@ -86,12 +90,7 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
         <section className="flex flex-col flex-1 min-h-0">
           <div className="flex items-center justify-between gap-3 mb-2 flex-wrap flex-shrink-0">
             <div className="flex items-center gap-3">
-              <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">
-                All Channels
-              </h2>
-              <span className="text-[10px] text-slate-600">
-                8 ECG - SpO2 - Resp 
-              </span>
+              <DesktopLeadModeControl />
               <DataFreshnessBadge
                 freshness={freshness}
                 staleAgeLabel={staleAgeLabel}
@@ -109,7 +108,7 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
             <MockDataBadge />
             {showSweep ? (
               <MultiChannelSweepCanvas
-                channels={DESKTOP_WAVEFORM_CHANNELS}
+                channels={channels}
                 fill
                 minHeight={320}
                 frozen={!isLiveData}
@@ -117,7 +116,7 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
             ) : (
               <MultiChannelWaveformCanvas
                 waveforms={waveforms}
-                channels={DESKTOP_WAVEFORM_CHANNELS}
+                channels={channels}
                 fill
                 minHeight={320}
                 paperGrid={paperGrid}

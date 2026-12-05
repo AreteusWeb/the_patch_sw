@@ -46,3 +46,21 @@ export const DESKTOP_WAVEFORM_CHANNELS: DesktopWaveformChannel[] = [
     max: CH_RANGES[8][1],
   },
 ];
+
+/** ECG rows only, in the same order as the all-leads strip. */
+export function desktopEcgChannels(): DesktopWaveformChannel[] {
+  return DESKTOP_WAVEFORM_CHANNELS.filter((ch) => ch.ecgScale);
+}
+
+/**
+ * All-leads keeps the full strip. Single-lead keeps only the chosen ECG row.
+ */
+export function desktopChannelsForLeadView(
+  mode: 'Single' | 'All',
+  selectedLeadIndex: number,
+): DesktopWaveformChannel[] {
+  if (mode !== 'Single') return DESKTOP_WAVEFORM_CHANNELS;
+  const ecg = desktopEcgChannels();
+  const lead = ecg[selectedLeadIndex] ?? ecg[0];
+  return lead ? [lead] : DESKTOP_WAVEFORM_CHANNELS;
+}

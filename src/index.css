@@ -25,19 +25,24 @@ body,
 }
 
 @keyframes mock-data-blink {
-  0%, 45% { opacity: 1; }
-  50%, 95% { opacity: 0.2; }
-  100% { opacity: 1; }
+  0%, 45% { opacity: 0.5; }
+  50%, 95% { opacity: 0.35; }
+  100% { opacity: 0.5; }
+}
+
+.mock-data-layer {
+  container-type: size;
 }
 
 .mock-data-badge {
+  font-size: clamp(1.125rem, min(9cqw, 36cqh), 4rem);
   animation: mock-data-blink 1s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .mock-data-badge {
     animation: none;
-    opacity: 1;
+    opacity: 0.42;
   }
 }
 

@@ -4,6 +4,7 @@
  */
 
 import type { SweepBuffer } from './sweepFeed';
+import { TRACE_LINE_WIDTH, ecgDisplayHalf } from './waveformTraceStyle';
 import {
   SWEEP_GAP_BREAK_MS,
   SWEEP_GAP_FRACTION,
@@ -27,6 +28,8 @@ export interface SweepLaneView {
   max: number;
   label?: string;
   lineWidth?: number;
+  /** Monitor ECG window instead of the lane min/max. Pleth and resp stay on min/max. */
+  ecgDisplay?: boolean;
 }
 
 export interface SweepViewConfig {
@@ -179,16 +182,33 @@ export function paintSweepFrame(
     const ch = buffer.channels[lane.index];
     if (!ch || ch.count === 0 || cursorTime == null) continue;
 
-    const min = lane.min;
-    const max = lane.max;
-    const range = max - min || 1;
     const minTime = cursorTime - windowMs;
     const start = firstAtOrAfter(ch.times, ch.oldest, ch.count, ch.capacity, minTime);
 
+    let min = lane.min;
+    let max = lane.max;
+    if (lane.ecgDisplay) {
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (let n = start; n < ch.count; n++) {
+        const idx = (ch.oldest + n) % ch.capacity;
+        const t = ch.times[idx];
+        if (t > cursorTime) break;
+        if (!sampleIsDrawable(t, cursorTime, windowMs)) continue;
+        const v = ch.values[idx];
+        if (v < lo) lo = v;
+        if (v > hi) hi = v;
+      }
+      const half = ecgDisplayHalf(lo, hi);
+      min = -half;
+      max = half;
+    }
+    const range = max - min || 1;
+
     ctx.beginPath();
-    ctx.strokeStyle = cfg.frozen ? palette.frozen : lane.color;
-    ctx.globalAlpha = cfg.frozen ? 0.55 : 1;
-    ctx.lineWidth = lane.lineWidth && lane.lineWidth > 0 ? lane.lineWidth : 1.25;
+    ctx.strokeStyle = lane.color;
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = lane.lineWidth && lane.lineWidth > 0 ? lane.lineWidth : TRACE_LINE_WIDTH;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
 

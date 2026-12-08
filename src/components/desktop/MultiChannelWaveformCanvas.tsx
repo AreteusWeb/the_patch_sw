@@ -9,6 +9,7 @@ import {
   type EcgPaperSpeed,
 } from '../../utils/ecgPaper';
 import type { DesktopWaveformChannel } from './desktopWaveformChannels';
+import { TRACE_LINE_WIDTH, ecgDisplayHalf } from '../../lib/waveformTraceStyle';
 
 interface MultiChannelWaveformCanvasProps {
   waveforms: number[][];
@@ -49,18 +50,15 @@ function resolveScale(
     return { min: dataMin - padding, max: dataMax + padding };
   }
 
-  // ECG without paper grid — fit visible data, clamped to a sane ECG window
+  // ECG without paper grid. A normal QRS fills about half the row; taller beats widen it.
   let dataMin = Infinity;
   let dataMax = -Infinity;
   for (const v of slice) {
     if (v < dataMin) dataMin = v;
     if (v > dataMax) dataMax = v;
   }
-  const padding = Math.max((dataMax - dataMin) * 0.15, 0.05);
-  return {
-    min: Math.min(ch.min, dataMin - padding),
-    max: Math.max(ch.max, dataMax + padding),
-  };
+  const half = ecgDisplayHalf(dataMin, dataMax);
+  return { min: -half, max: half };
 }
 
 function drawLanePaperGrid(
@@ -241,6 +239,16 @@ const MultiChannelWaveformCanvas: React.FC<MultiChannelWaveformCanvasProps> = ({
       if (data.length < 2) return;
 
       const slice = data.slice(-samplesVisible);
+      // The buffers start as zeros. That flat stroke sat on screen, in the
+      // trace colors, before Start mock data. A real sample is not all zeros.
+      let untouched = true;
+      for (let i = 0; i < slice.length; i++) {
+        if (slice[i] !== 0) {
+          untouched = false;
+          break;
+        }
+      }
+      if (untouched) return;
       const step = traceWidth / Math.max(slice.length - 1, 1);
       const { min, max } = resolveScale(ch, slice, drawableH, pxPerMm, gain, usePaper);
       const range = max - min || 1;
@@ -251,11 +259,9 @@ const MultiChannelWaveformCanvas: React.FC<MultiChannelWaveformCanvasProps> = ({
       ctx.clip();
 
       ctx.beginPath();
-      ctx.globalAlpha = frozen ? 0.45 : 1;
-      ctx.strokeStyle = frozen ? 'rgba(148, 163, 184, 0.85)' : ch.color;
-      ctx.lineWidth = ch.ecgScale
-        ? (laneHeight >= 32 ? 1.25 : 1)
-        : (laneHeight >= 32 ? 1.15 : 1);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = ch.color;
+      ctx.lineWidth = ch.lineWidth && ch.lineWidth > 0 ? ch.lineWidth : TRACE_LINE_WIDTH;
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
 

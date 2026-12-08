@@ -107,8 +107,7 @@ const FitnessCentralArea: React.FC<FitnessCentralAreaProps> = ({ waveforms, mode
           </div>
           <div
             className={cn(
-              'relative rounded-xl border border-white/5 overflow-hidden bg-[#0a0a0f] flex-shrink-0 transition-opacity duration-300',
-              dimmed && 'opacity-50'
+              'relative rounded-xl border border-white/5 overflow-hidden bg-[#0a0a0f] flex-shrink-0'
             )}
             style={channelsCanvasHeight != null ? { height: channelsCanvasHeight } : undefined}
           >

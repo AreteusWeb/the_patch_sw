@@ -1,4 +1,5 @@
 import { CH_RANGES, LEADS } from '../../hooks/useWebSocket';
+import { ECG_TRACE_COLOR, PPG_TRACE_COLOR, RESP_TRACE_COLOR, TRACE_LINE_WIDTH } from '../../lib/waveformTraceStyle';
 
 export interface DesktopWaveformChannel {
   label: string;
@@ -8,42 +9,38 @@ export interface DesktopWaveformChannel {
   max: number;
   /** Use fixed ECG mV scaling when paper grid is on. */
   ecgScale?: boolean;
+  /** Draw with the monitor ECG window instead of the wide channel range. */
+  ecgDisplay?: boolean;
+  lineWidth?: number;
 }
-
-const ECG_COLORS = [
-  '#2dd4bf', // Lead I
-  '#14b8a6', // Lead II
-  '#5eead4', // V1
-  '#22d3ee', // V2
-  '#38bdf8', // V3
-  '#60a5fa', // V4
-  '#818cf8', // V5
-  '#a78bfa', // V6
-] as const;
 
 /** All live device channels on one compact strip (8 ECG + PPG + Resp). */
 export const DESKTOP_WAVEFORM_CHANNELS: DesktopWaveformChannel[] = [
   ...LEADS.map((label, i) => ({
     label,
     index: i,
-    color: ECG_COLORS[i],
+    color: ECG_TRACE_COLOR,
     min: CH_RANGES[i][0],
     max: CH_RANGES[i][1],
     ecgScale: true,
+    ecgDisplay: true,
+    lineWidth: TRACE_LINE_WIDTH,
   })),
   {
     label: 'SpO2 Pleth',
     index: 9,
-    color: '#f472b6',
+    color: PPG_TRACE_COLOR,
     min: CH_RANGES[9][0],
     max: CH_RANGES[9][1],
+    lineWidth: TRACE_LINE_WIDTH,
   },
   {
     label: 'Resp',
     index: 8,
-    color: '#34d399',
+    color: RESP_TRACE_COLOR,
     min: CH_RANGES[8][0],
     max: CH_RANGES[8][1],
+    lineWidth: TRACE_LINE_WIDTH,
   },
 ];
 

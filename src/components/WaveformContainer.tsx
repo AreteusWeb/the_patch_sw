@@ -9,6 +9,7 @@ import { useDataFreshness } from '../hooks/useDataFreshness';
 import DataFreshnessBadge from './DataFreshnessBadge';
 import { resolveWaveformMode, type WaveformDrawMode } from '../lib/appConfig';
 import MockDataBadge from './MockDataBadge';
+import { ECG_TRACE_COLOR, PPG_TRACE_COLOR, RESP_TRACE_COLOR, TRACE_LINE_WIDTH } from '../lib/waveformTraceStyle';
 
 // CHANGE: fixed indices for Resp/PPG, matching useWebSocket.ts's 11-slot
 // layout (0-7 ECG leads, 8 Resp, 9 PPG, 10 Temp-reserved). Named constants
@@ -42,10 +43,8 @@ const WaveformContainer: React.FC<WaveformContainerProps> = ({ waveforms, mode }
   const setIsEcgExpanded = useStore(state => state.setIsEcgExpanded);
   const advancedEcgMode = useStore(state => state.advancedEcgMode);
   const setAdvancedEcgMode = useStore(state => state.setAdvancedEcgMode);
-  const { isLiveData, dimmed, freshness, staleAgeLabel } = useDataFreshness();
+  const { isLiveData, freshness, staleAgeLabel } = useDataFreshness();
   const frozen = !isLiveData;
-  const liveColor = '#2dd4bf';
-  const liveRespColor = '#5eead4';
   const sweepLive = resolveWaveformMode(mode) === 'sweep' && historyOffset === 0;
 
   const renderWave = (
@@ -55,6 +54,7 @@ const WaveformContainer: React.FC<WaveformContainerProps> = ({ waveforms, mode }
     lineWidth: number,
     gridLines: boolean,
     fill = false,
+    ecgDisplay = false,
   ) => sweepLive ? (
     <SweepChart
       channel={channel}
@@ -66,6 +66,7 @@ const WaveformContainer: React.FC<WaveformContainerProps> = ({ waveforms, mode }
       grid={gridLines}
       frozen={frozen}
       fill={fill}
+      ecgDisplay={ecgDisplay}
     />
   ) : (
     <WaveformCanvas
@@ -78,6 +79,7 @@ const WaveformContainer: React.FC<WaveformContainerProps> = ({ waveforms, mode }
       gridLines={gridLines}
       frozen={frozen}
       fill={fill}
+      ecgDisplay={ecgDisplay}
     />
   );
 
@@ -132,14 +134,13 @@ const WaveformContainer: React.FC<WaveformContainerProps> = ({ waveforms, mode }
         <div className="px-4 pb-1">
           <div className={cn(
             "relative bg-slate-950/40 rounded-xl overflow-hidden border border-white/5 shadow-2xl transition-all duration-300",
-            dimmed && "opacity-50",
             isEcgExpanded ? "h-[500px]" : "h-24"
           )}>
             <div className="absolute inset-0 opacity-[0.03] pointer-events-none"
               style={{ backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)', backgroundSize: '15px 15px' }}
             />
             <MockDataBadge />
-            {renderWave(wIdx, isEcgExpanded ? 500 : 96, liveColor, isEcgExpanded ? 2.5 : 1.5, isEcgExpanded)}
+            {renderWave(wIdx, isEcgExpanded ? 500 : 96, ECG_TRACE_COLOR, TRACE_LINE_WIDTH, isEcgExpanded, false, true)}
           </div>
         </div>
       </div>
@@ -189,7 +190,7 @@ const WaveformContainer: React.FC<WaveformContainerProps> = ({ waveforms, mode }
         )}
       </div>
 
-      <div className={cn('relative flex flex-1 min-h-0 flex-col gap-0.5 overflow-hidden px-2 pb-1', dimmed && 'opacity-50')}>
+      <div className="relative flex flex-1 min-h-0 flex-col gap-0.5 overflow-hidden px-2 pb-1">
         <MockDataBadge />
         {advancedEcgMode === 'All' ? (
           leads.map((label, i) => {
@@ -197,7 +198,7 @@ const WaveformContainer: React.FC<WaveformContainerProps> = ({ waveforms, mode }
             return (
               <div key={label} className="relative flex min-h-0 flex-col bg-slate-900/10 rounded-sm border-b border-slate-900/10" style={{ flex: '28 1 0%' }}>
                 <div className="absolute left-1 top-0.5 z-10 text-[7px] font-bold text-slate-600 uppercase">{label}</div>
-                {renderWave(wIdx, 28, liveColor, 1, false, true)}
+                {renderWave(wIdx, 28, ECG_TRACE_COLOR, TRACE_LINE_WIDTH, false, true, true)}
               </div>
             );
           })
@@ -212,33 +213,18 @@ const WaveformContainer: React.FC<WaveformContainerProps> = ({ waveforms, mode }
             >
               {isEcgExpanded ? '< COLLAPSE' : 'EXPAND >'}
             </button>
-            {renderWave(singleLeadWIdx, isEcgExpanded ? 300 : 144, liveColor, 2, true, true)}
+            {renderWave(singleLeadWIdx, isEcgExpanded ? 300 : 144, ECG_TRACE_COLOR, TRACE_LINE_WIDTH, true, true, true)}
           </div>
         )}
 
         <div className="relative flex min-h-0 flex-col bg-slate-950/40 rounded border border-white/5" style={{ flex: '40 1 0%' }}>
           <h4 className="absolute left-1 top-0.5 z-10 text-[8px] font-medium text-white uppercase tracking-widest">SpO2 Tracking</h4>
-          {sweepLive ? (
-            renderWave(PPG_WAVEFORM_INDEX, 40, '#5eead4', 1.25, false, true)
-          ) : (
-            <div className="flex h-full min-h-0 items-end gap-[0.5px] px-1 pb-1 overflow-hidden">
-              {waveforms[PPG_WAVEFORM_INDEX].slice(-180).map((val, i) => (
-                <div
-                  key={i}
-                  className={cn(
-                    'w-[2px] rounded-t-[1px] flex-shrink-0',
-                    frozen ? 'bg-slate-500/35' : 'bg-teal-500/20'
-                  )}
-                  style={{ height: `${Math.max(3, Math.min(100, (val / CH_RANGES[PPG_WAVEFORM_INDEX][1]) * 100))}%` }}
-                />
-              ))}
-            </div>
-          )}
+          {renderWave(PPG_WAVEFORM_INDEX, 40, PPG_TRACE_COLOR, TRACE_LINE_WIDTH, false, true)}
         </div>
 
         <div className="relative flex min-h-0 flex-col bg-slate-950/40 rounded border border-white/5" style={{ flex: '32 1 0%' }}>
           <h4 className="absolute left-1 top-0.5 z-10 text-[8px] font-medium text-white uppercase tracking-widest">Resp Tracking</h4>
-          {renderWave(RESP_WAVEFORM_INDEX, 32, liveRespColor, 1, false, true)}
+          {renderWave(RESP_WAVEFORM_INDEX, 32, RESP_TRACE_COLOR, TRACE_LINE_WIDTH, false, true)}
         </div>
       </div>
     </div>

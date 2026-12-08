@@ -20,34 +20,136 @@ const CHANNEL_NAMES = [
   'V6', 'V5', 'V4', 'V3', 'V2', 'V1', 'Lead II', 'Lead I', 'Resp', 'PPG',
 ] as const;
 
-const LEAD_SCALE: Record<string, number> = {
-  'Lead I': 1.0,
-  'Lead II': 1.0,
-  V1: 0.65,
-  V2: 0.75,
-  V3: 0.85,
-  V4: 0.9,
-  V5: 0.95,
-  V6: 0.8,
+// One row per lead. Amplitudes are mV for P, Q, R, S, T.
+// 'Lead III' is intentionally absent — add a row here when that channel exists.
+const LEAD_MORPHOLOGY: Record<string, { p: number; q: number; r: number; s: number; t: number }> = {
+  'Lead I':  { p: 0.08, q: -0.04, r: 0.55, s: -0.10, t: 0.16 },
+  'Lead II': { p: 0.12, q: -0.08, r: 1.05, s: -0.22, t: 0.25 },
+  V1:        { p: 0.05, q: -0.02, r: 0.18, s: -0.85, t: -0.10 },
+  V2:        { p: 0.05, q: -0.02, r: 0.40, s: -0.95, t: 0.08 },
+  V3:        { p: 0.06, q: -0.04, r: 0.75, s: -0.50, t: 0.18 },
+  // V4 → V6: R grows, each q stays small, T changes a little.
+  V4:        { p: 0.06, q: -0.03, r: 0.72, s: -0.26, t: 0.16 },
+  V5:        { p: 0.07, q: -0.05, r: 0.98, s: -0.14, t: 0.23 },
+  V6:        { p: 0.08, q: -0.02, r: 1.18, s: -0.06, t: 0.30 },
 };
 
-// ppgMv is the pulse peak (mV). The live SpO2 estimate is
-// 88 + (peakToPeak / 1200) * 2500, so these swings land on 98, 95, 97, 96.
+// Fraction of the beat. R stays the tallest positive spike on Lead II so the
+// existing heart-rate estimator still locks onto it.
+const WAVE_SHAPE = {
+  p: { center: 0.05, width: 0.018 },
+  q: { center: 0.12, width: 0.010 },
+  r: { center: 0.15, width: 0.014 },
+  s: { center: 0.19, width: 0.011 },
+  t: { center: 0.36, width: 0.040 },
+} as const;
+
+// ppgMv is the systolic peak in mV, chosen so the FINAL wave (delay + notch),
+// measured the way estimateSpO2 does (peak-to-peak over 1 s), lands on
+// 98 / 95 / 97 / 96. Formula, not modified: 88 + (pp / 1200) * 2500.
+// Resp is 40/min on every phase. The scroll strip shows 3.0 s (750 samples
+// at 250 Hz; the resp row is that same 3.0 s after 5× decimation). Two
+// breaths need at least 40/min. 14–16/min would show less than one cycle.
 const VITAL_PHASES = [
-  { hr: 72, resp: 14, spo2: 98, ppgMv: 4.8 },
-  { hr: 108, resp: 22, spo2: 95, ppgMv: 3.36 },
-  { hr: 64, resp: 13, spo2: 97, ppgMv: 4.32 },
-  { hr: 82, resp: 17, spo2: 96, ppgMv: 3.84 },
+  { hr: 72, resp: 40, spo2: 98, ppgMv: 4.8 },
+  { hr: 108, resp: 40, spo2: 95, ppgMv: 3.36 },
+  { hr: 64, resp: 40, spo2: 97, ppgMv: 4.32 },
+  { hr: 82, resp: 40, spo2: 96, ppgMv: 3.84 },
 ];
+
+// Half a second at each edge. A longer ramp would hold the middle of the
+// minute far enough from 72/108/64/82 that the 3 s estimator would round
+// away from the phase target. The small plateau offset keeps the 60 s average.
+const RAMP_SECONDS = 0.5;
 
 export function isMockPatchMac(mac: string | null | undefined): boolean {
   const clean = String(mac || '').replace(/[^A-Fa-f0-9]/g, '').toUpperCase();
   return clean === 'AABBCCDDEEFF';
 }
 
-function vitalsAtTime(tSec: number) {
-  const phase = Math.floor(tSec / PHASE_SECONDS) % VITAL_PHASES.length;
-  return VITAL_PHASES[phase];
+function phaseIndex(index: number): number {
+  const n = VITAL_PHASES.length;
+  return ((index % n) + n) % n;
+}
+
+function phaseMeanHr(index: number): number {
+  return VITAL_PHASES[phaseIndex(index)].hr;
+}
+
+/**
+ * Plateau sits off the phase target so the cosine ramps, which meet the
+ * neighboring phase at the midpoint, still average to 72 / 108 / 64 / 82.
+ */
+function rampOffset(index: number): number {
+  const cur = phaseMeanHr(index);
+  const prev = phaseMeanHr(index - 1);
+  const next = phaseMeanHr(index + 1);
+  return -(RAMP_SECONDS / (4 * (PHASE_SECONDS - RAMP_SECONDS))) * (prev + next - 2 * cur);
+}
+
+function hrAt(tSec: number): number {
+  const index = Math.floor(tSec / PHASE_SECONDS);
+  const u = tSec - index * PHASE_SECONDS;
+  const cur = phaseMeanHr(index);
+  const prev = phaseMeanHr(index - 1);
+  const next = phaseMeanHr(index + 1);
+  const lo = (prev + cur) / 2;
+  const mid = cur + rampOffset(index);
+  const hi = (cur + next) / 2;
+  const B = RAMP_SECONDS;
+  if (u < B) {
+    return lo + (mid - lo) * (1 - Math.cos(Math.PI * u / B)) / 2;
+  }
+  if (u > PHASE_SECONDS - B) {
+    const x = (u - (PHASE_SECONDS - B)) / B;
+    return mid + (hi - mid) * (1 - Math.cos(Math.PI * x)) / 2;
+  }
+  return mid;
+}
+
+function respAt(tSec: number): number {
+  return VITAL_PHASES[phaseIndex(Math.floor(tSec / PHASE_SECONDS))].resp;
+}
+
+function ppgMvAt(tSec: number): number {
+  return VITAL_PHASES[phaseIndex(Math.floor(tSec / PHASE_SECONDS))].ppgMv;
+}
+
+/** Integral of hrAt from the start of a phase to offset u (seconds). */
+function integralHr(u: number, index: number): number {
+  const cur = phaseMeanHr(index);
+  const prev = phaseMeanHr(index - 1);
+  const next = phaseMeanHr(index + 1);
+  const lo = (prev + cur) / 2;
+  const mid = cur + rampOffset(index);
+  const hi = (cur + next) / 2;
+  const B = RAMP_SECONDS;
+  const ramp = (from: number, to: number, x: number) =>
+    ((from + to) / 2) * x - (to - from) * (B / (2 * Math.PI)) * Math.sin(Math.PI * x / B);
+  const first = ramp(lo, mid, B);
+  if (u <= B) return ramp(lo, mid, u);
+  if (u <= PHASE_SECONDS - B) return first + mid * (u - B);
+  const lastX = u - (PHASE_SECONDS - B);
+  return first + mid * (PHASE_SECONDS - 2 * B) + ramp(mid, hi, lastX);
+}
+
+let beatsCachePhase = 0;
+let beatsCache = 0;
+
+function resetBeatClock(): void {
+  beatsCachePhase = 0;
+  beatsCache = 0;
+}
+
+/** Beats since t=0. Fractional part is the position inside the current beat. */
+function beatsAt(tSec: number): number {
+  if (tSec < beatsCachePhase * PHASE_SECONDS) resetBeatClock();
+  const index = Math.floor(tSec / PHASE_SECONDS);
+  while (beatsCachePhase < index) {
+    beatsCache += phaseMeanHr(beatsCachePhase) * PHASE_SECONDS / 60;
+    beatsCachePhase++;
+  }
+  return beatsCache + integralHr(tSec - index * PHASE_SECONDS, index) / 60;
 }
 
 function mvToRaw(mv: number): number {
@@ -55,28 +157,74 @@ function mvToRaw(mv: number): number {
   return Math.max(-0x800000, Math.min(0x7fffff, raw));
 }
 
-function simEcgMv(t: number, hr: number): number {
-  const phase = (t * hr / 60) % 1;
+function waveBump(phase: number, center: number, width: number): number {
+  let d = phase - center;
+  if (d > 0.5) d -= 1;
+  if (d < -0.5) d += 1;
+  return Math.exp(-(d * d) / (2 * width * width));
+}
+
+function simEcgMv(beatPhase: number, name: string): number {
+  const morph = LEAD_MORPHOLOGY[name];
+  if (!morph) return 0;
   let v = 0;
-  if (phase < 0.04) v = 0.15 * Math.sin((phase / 0.04) * Math.PI);
-  else if (phase < 0.10) v = -0.10 * Math.sin(((phase - 0.04) / 0.06) * Math.PI);
-  else if (phase < 0.18) v = 0.85 * Math.sin(((phase - 0.10) / 0.08) * Math.PI);
-  else if (phase < 0.22) v = -0.25 * Math.sin(((phase - 0.18) / 0.04) * Math.PI);
-  else if (phase < 0.38) v = 0.12 * Math.sin(((phase - 0.22) / 0.16) * Math.PI);
-  return v + (Math.random() - 0.5) * 0.012;
+  (Object.keys(WAVE_SHAPE) as (keyof typeof WAVE_SHAPE)[]).forEach((key) => {
+    const shape = WAVE_SHAPE[key];
+    v += morph[key] * waveBump(beatPhase, shape.center, shape.width);
+  });
+  return v;
+}
+
+/** Systolic peak is ppgMv. Delay and dicrotic notch stay inside that peak. */
+function simPpgMv(beatPhase: number, hr: number, ppgMv: number): number {
+  const beatSec = 60 / Math.max(hr, 1);
+  const sinceR = beatPhase * beatSec - WAVE_SHAPE.r.center * beatSec;
+  const x = sinceR < 0 ? sinceR + beatSec : sinceR;
+  const delay = 0.16;
+  const rise = 0.10;
+  const fall = Math.min(0.42, Math.max(0.18, beatSec - delay - rise - 0.05));
+  const p = x - delay;
+  if (p < 0 || p > rise + fall) return 0;
+  let v: number;
+  if (p < rise) {
+    v = Math.sin((p / rise) * Math.PI / 2);
+  } else {
+    const f = (p - rise) / fall;
+    const notch = Math.exp(-(((f - 0.36) / 0.07) ** 2));
+    v = Math.cos(f * Math.PI / 2) * (1 - 0.22 * notch);
+  }
+  return v * ppgMv;
+}
+
+/** Slow baseline at the breath rate, plus a very small ~25–45 Hz fuzz. ECG only. */
+function ecgArtifactMv(tSec: number, sampleIndex: number): number {
+  const wander = 0.04 * Math.sin((2 * Math.PI * respAt(tSec) * tSec) / 60);
+  const hf = 0.012 * Math.sin(sampleIndex * 0.63) + 0.008 * Math.sin(sampleIndex * 1.17);
+  return wander + hf;
+}
+
+function sampleMv(name: string, sampleIndex: number): number {
+  const t = sampleIndex / SAMPLE_RATE_HZ;
+  const hr = hrAt(t);
+  // Respiratory sinus arrhythmia, in beats. The sine averages to 0, so the
+  // beat count over a phase stays on the smoothed HR. Neighboring R–R
+  // intervals differ by a few tens of milliseconds; the 3 s estimator still
+  // rounds to the phase target.
+  const rsa = 0.007 * Math.sin((2 * Math.PI * respAt(t) * t) / 60);
+  let beatPhase = (beatsAt(t) + rsa) % 1;
+  if (beatPhase < 0) beatPhase += 1;
+  const wobble = Math.sin(sampleIndex * 0.37) * 0.004;
+  if (name === 'Resp') {
+    return Math.sin(t * 2 * Math.PI * respAt(t) / 60) * 2.2 + wobble;
+  }
+  if (name === 'PPG') {
+    return simPpgMv(beatPhase, hr, ppgMvAt(t)) + wobble;
+  }
+  return simEcgMv(beatPhase, name) + ecgArtifactMv(t, sampleIndex);
 }
 
 function sampleForChannel(name: string, sampleIndex: number): number {
-  const t = sampleIndex / SAMPLE_RATE_HZ;
-  const { hr, resp, ppgMv } = vitalsAtTime(t);
-  if (name === 'Resp') {
-    return mvToRaw(Math.sin(t * 2 * Math.PI * resp / 60) * 2.2 + (Math.random() - 0.5) * 0.04);
-  }
-  if (name === 'PPG') {
-    const phase = (t * hr / 60) % 1;
-    return mvToRaw(Math.pow(Math.sin(phase * Math.PI), 2) * ppgMv + Math.random() * 0.015);
-  }
-  return mvToRaw(simEcgMv(t, hr) * (LEAD_SCALE[name] ?? 1));
+  return mvToRaw(sampleMv(name, sampleIndex));
 }
 
 type Listener = (running: boolean) => void;
@@ -145,6 +293,7 @@ function sendPacket(ws: WebSocket) {
 function startMockPatchSignalOverWebSocket(): void {
   if (running || socket) return;
   sampleCounter = 0;
+  resetBeatClock();
   running = true;
   emit();
 
@@ -190,6 +339,7 @@ function startMockPatchSignalOverWebSocket(): void {
 export function startMockPatchSignal(): void {
   if (running) return;
   sampleCounter = 0;
+  resetBeatClock();
   running = true;
   emit();
   useStore.getState().setIsSimulatedStream(true);

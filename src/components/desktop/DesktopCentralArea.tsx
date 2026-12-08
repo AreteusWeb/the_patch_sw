@@ -56,7 +56,7 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
   const paperGrid = ecgGridEnabled ? 'clinical' : 'off';
   const isLive = historyOffset === 0;
   const showSweep = resolveWaveformMode(mode) === 'sweep' && isLive;
-  const { freshness, dimmed, staleAgeLabel, isLiveData } = useDataFreshness();
+  const { freshness, staleAgeLabel, isLiveData } = useDataFreshness();
   const lastRealDataAt = useStore(s => s.lastRealDataAt);
 
   // Span of data actually in the buffer (was a fixed 105-minute window).
@@ -101,8 +101,7 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
           </div>
 
           <div className={cn(
-            'relative rounded-xl border border-white/5 overflow-hidden bg-[#0a0a0f] transition-opacity duration-300',
-            dimmed && 'opacity-50',
+            'relative rounded-xl border border-white/5 overflow-hidden bg-[#0a0a0f]',
             ecgGridEnabled ? 'flex-shrink-0' : 'flex-1 min-h-[320px]'
           )}>
             <MockDataBadge />

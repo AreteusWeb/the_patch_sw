@@ -16,6 +16,7 @@ import {
   type EcgPaperGridMode,
   type EcgPaperSpeed,
 } from '../utils/ecgPaper';
+import { ecgDisplayHalf } from '../lib/waveformTraceStyle';
 
 interface WaveformCanvasProps {
   data: number[];
@@ -41,6 +42,11 @@ interface WaveformCanvasProps {
   frozen?: boolean;
   /** Track the parent height. `height` is only a fallback before layout. */
   fill?: boolean;
+  /**
+   * ECG rows only. Uses a monitor window so a normal QRS fills about half
+   * the row. Ignored while the paper grid is on, so mm/mV stays exact.
+   */
+  ecgDisplay?: boolean;
 }
 
 interface MeasureState {
@@ -72,6 +78,7 @@ const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
   sampleRateHz = ECG_SAMPLE_RATE_HZ,
   frozen = false,
   fill = false,
+  ecgDisplay = false,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -199,6 +206,16 @@ const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
     }
 
     if (data.length < 2) return;
+    // Zeros are the empty buffer, not a trace. Don't draw the colored
+    // flat line before the first mock (or device) samples arrive.
+    let untouched = true;
+    for (let i = 0; i < data.length; i++) {
+      if (data[i] !== 0) {
+        untouched = false;
+        break;
+      }
+    }
+    if (untouched) return;
 
     // ── Trace ──────────────────────────────────────────────────────────────
     let effectiveMin = min;
@@ -210,6 +227,16 @@ const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
       const halfMv = (displayHeight / 2) / (pxPerMm * gain);
       effectiveMin = -halfMv;
       effectiveMax = halfMv;
+    } else if (ecgDisplay) {
+      let dataMin = Infinity;
+      let dataMax = -Infinity;
+      for (let i = 0; i < data.length; i++) {
+        if (data[i] < dataMin) dataMin = data[i];
+        if (data[i] > dataMax) dataMax = data[i];
+      }
+      const half = ecgDisplayHalf(dataMin, dataMax);
+      effectiveMin = -half;
+      effectiveMax = half;
     } else if (autoScale) {
       let dataMin = Infinity;
       let dataMax = -Infinity;
@@ -224,8 +251,8 @@ const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
     }
 
     ctx.beginPath();
-    ctx.globalAlpha = frozen ? 0.5 : 1;
-    ctx.strokeStyle = frozen ? 'rgba(148, 163, 184, 0.9)' : color;
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = color;
     ctx.lineWidth = lineWidth;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
@@ -312,7 +339,7 @@ const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
       ctx.fillText(text, tx, ty);
     }
   }, [
-    data, color, lineWidth, height, min, max, label, gridLines, autoScale,
+    data, color, lineWidth, height, min, max, label, gridLines, autoScale, ecgDisplay,
     paperGrid, paperSpeed, gain, showCalibration, measureEnabled, measure, usePaper,
     frozen, fill,
   ]);

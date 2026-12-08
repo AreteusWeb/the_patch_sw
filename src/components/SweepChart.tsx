@@ -27,6 +27,8 @@ export interface SweepChartProps {
   gapFraction?: number;
   /** Track the parent height. `height` is only a fallback before layout. */
   fill?: boolean;
+  /** ECG rows: monitor window instead of min/max. */
+  ecgDisplay?: boolean;
 }
 
 /**
@@ -52,12 +54,13 @@ const SweepChart: React.FC<SweepChartProps> = React.memo(function SweepChart({
   windowMs = SWEEP_WINDOW_MS,
   gapFraction = SWEEP_GAP_FRACTION,
   fill = false,
+  ecgDisplay = false,
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const resolvedTheme = useResolvedSweepTheme(theme);
 
-  const laneRef = useRef<SweepLaneView>({ index: channel, color, min, max, label, lineWidth });
+  const laneRef = useRef<SweepLaneView>({ index: channel, color, min, max, label, lineWidth, ecgDisplay });
   const lanesRef = useRef<SweepLaneView[]>([laneRef.current]);
   const cfgRef = useRef<SweepViewConfig>({
     lanes: lanesRef.current,
@@ -79,6 +82,7 @@ const SweepChart: React.FC<SweepChartProps> = React.memo(function SweepChart({
   lane.max = max;
   lane.label = label;
   lane.lineWidth = lineWidth;
+  lane.ecgDisplay = ecgDisplay;
 
   const cfg = cfgRef.current;
   cfg.windowMs = clampSweepWindowMs(windowMs);

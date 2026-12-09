@@ -52,6 +52,7 @@ import { auth } from '../lib/firebase';
 import { WS_URL, IS_LOCAL_MODE, SWEEP_GRAPH_ENABLED } from '../lib/appConfig';
 import { sweepFeed } from '../lib/sweepFeed';
 import { isMockSignalRunning, setMockPacketSink } from '../lib/mockPatchSignal';
+import { realPacketArrived } from './useMockAutoStart';
 import { SWEEP_SAMPLE_PERIOD_MS, resolvePacketStartMs } from '../lib/sweepGeometry';
 import {
   EMPTY_VITALS_TREND,
@@ -929,7 +930,16 @@ export const useWebSocket = () => {
         }
         try {
           const msg = JSON.parse(data as string);
-          if (msg.channels && !isMockSignalRunning()) handlePacket(msg);
+          if (msg.channels) {
+            if (isMockSignalRunning()) {
+              // Demo owns the trace. Drop the live frame so it cannot clear
+              // isSimulatedStream or draw on top of the mock.
+            } else {
+              realPacketArrived();
+              useStore.getState().setIsSimulatedStream(false);
+              handlePacket(msg);
+            }
+          }
 
           if (msg.type === 'auth_ok' && !isMockSignalRunning()) {
             // WS authenticated — still waiting for the physical patch to stream data.

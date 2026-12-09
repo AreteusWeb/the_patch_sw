@@ -7,6 +7,7 @@ import React from 'react';
 import useStore from './store/useStore';
 import { useFirestore } from './hooks/useFirestore';
 import { useAuth } from './hooks/useAuth';
+import { useMockAutoStart } from './hooks/useMockAutoStart';
 import { useIsDesktop } from './hooks/useIsDesktop';
 import LoginScreen from './components/LoginScreen';
 import MobileApp from './components/mobile/MobileApp';
@@ -28,6 +29,7 @@ import PwaUpdateBanner from './components/PwaUpdateBanner';
  */
 export default function App() {
   useAuth();   // mounts the Firebase Auth listener (once)
+  useMockAutoStart();
   const currentUser = useStore(s => s.currentUser);
   const authLoading = useStore(s => s.authLoading);
   const isDeviceSelected = useStore(s => s.isDeviceSelected);

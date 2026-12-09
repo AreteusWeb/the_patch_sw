@@ -104,6 +104,8 @@ export interface AppState {
   lastRealDataAt: number | null;
   /** True while the built-in WS simulator (startSim) is feeding packets. */
   isSimulatedStream: boolean;
+  /** Real device selected, 30 s passed, and no sample arrived. Does not start the demo. */
+  patchNoDataHint: boolean;
   /** Fitness Start Session state machine (front-only UI source of truth). */
   fitnessSessionStatus: FitnessSessionStatus;
   /** Wall-clock ms when the current recording segment started; null if not recording. */
@@ -153,6 +155,7 @@ export interface AppActions {
   setHasRealData: (hasRealData: boolean) => void;
   setLastRealDataAt: (ms: number | null) => void;
   setIsSimulatedStream: (simulated: boolean) => void;
+  setPatchNoDataHint: (show: boolean) => void;
   /** Mark every alert as historical (called when leaving LIVE). */
   markAlertsHistorical: () => void;
   startFitnessSession: () => void;

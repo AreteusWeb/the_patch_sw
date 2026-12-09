@@ -9,6 +9,7 @@ import {
   type EcgPaperSpeed,
 } from '../../utils/ecgPaper';
 import type { DesktopWaveformChannel } from './desktopWaveformChannels';
+import { computeLead3 } from '../../lib/computeLead3';
 import { TRACE_LINE_WIDTH, ecgDisplayHalf } from '../../lib/waveformTraceStyle';
 
 interface MultiChannelWaveformCanvasProps {
@@ -23,6 +24,11 @@ interface MultiChannelWaveformCanvasProps {
   labelWidth?: number;
   /** When true (STALE / DEMO / NO_DATA), mute colors and stop looking "live". */
   frozen?: boolean;
+}
+
+function samplesForChannel(ch: DesktopWaveformChannel, waveforms: number[][]): number[] {
+  if (ch.deriveLead3) return computeLead3(waveforms[0] ?? [], waveforms[1] ?? []);
+  return waveforms[ch.index] ?? [];
 }
 
 function resolveScale(
@@ -148,7 +154,7 @@ const MultiChannelWaveformCanvas: React.FC<MultiChannelWaveformCanvasProps> = ({
   paperGrid = 'off',
   paperSpeed = 25,
   gain = 10,
-  labelWidth = 56,
+  labelWidth = 72,
   frozen = false,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -186,9 +192,10 @@ const MultiChannelWaveformCanvas: React.FC<MultiChannelWaveformCanvasProps> = ({
     const traceLeft = labelWidth + 4;
     const traceWidth = Math.max(1, displayWidth - traceLeft - 4);
 
+    const series = channels.map((ch) => samplesForChannel(ch, waveforms));
     let maxSamples = 2;
-    for (const ch of channels) {
-      maxSamples = Math.max(maxSamples, waveforms[ch.index]?.length ?? 0);
+    for (const data of series) {
+      maxSamples = Math.max(maxSamples, data.length);
     }
     const samplesVisible = Math.min(maxSamples, Math.floor(traceWidth));
 
@@ -235,7 +242,7 @@ const MultiChannelWaveformCanvas: React.FC<MultiChannelWaveformCanvasProps> = ({
       ctx.textBaseline = 'middle';
       ctx.fillText(ch.label, 6, midY);
 
-      const data = waveforms[ch.index] ?? [];
+      const data = series[laneIdx];
       if (data.length < 2) return;
 
       const slice = data.slice(-samplesVisible);

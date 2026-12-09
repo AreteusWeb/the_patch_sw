@@ -9,6 +9,7 @@ import {
   stopMockPatchSignal,
   subscribeMockSignal,
 } from '../lib/mockPatchSignal';
+import { noteUserStoppedMock } from '../lib/patchDataWait';
 
 /**
  * Start / stop simulated Patch packets. Rendered only while the selected
@@ -34,7 +35,14 @@ const MockSignalButton: React.FC<{ className?: string; compact?: boolean }> = ({
   return (
     <button
       type="button"
-      onClick={() => (running ? stopMockPatchSignal() : startMockPatchSignal())}
+      onClick={() => {
+        if (running) {
+          noteUserStoppedMock();
+          stopMockPatchSignal();
+        } else {
+          startMockPatchSignal();
+        }
+      }}
       aria-pressed={running}
       aria-label={running ? 'Stop mock data' : 'Start mock data'}
       title={running ? 'Stop mock data' : 'Start mock data'}

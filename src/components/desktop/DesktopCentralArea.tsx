@@ -19,6 +19,7 @@ import { cn } from '../../utils/cn';
 import { useDataFreshness } from '../../hooks/useDataFreshness';
 import DataFreshnessBadge from '../DataFreshnessBadge';
 import MockSignalButton from '../MockSignalButton';
+import PatchNoDataHint from '../PatchNoDataHint';
 import MockDataBadge from '../MockDataBadge';
 
 const MAX_HISTORY_SECONDS = 3600;
@@ -166,6 +167,7 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
       </div>
 
       <div className="flex-shrink-0 border-t border-slate-800/80 bg-slate-950/60 px-4 py-3">
+        <PatchNoDataHint />
         <div className="flex items-center gap-3">
           <MockSignalButton className="h-8 xl:h-8" />
           <button

@@ -6,6 +6,7 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import Header from '../Header';
+import PatchNoDataHint from '../PatchNoDataHint';
 import VitalsDisplay from '../VitalsDisplay';
 import ActivityStats from '../ActivityStats';
 import AlertsPanel from '../AlertsPanel';
@@ -106,6 +107,10 @@ export default function MobileApp() {
             </motion.div>
           )}
         </AnimatePresence>
+
+        <div className="px-4">
+          <PatchNoDataHint />
+        </div>
 
         {coachOpen ? (
           <motion.div

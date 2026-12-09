@@ -1,8 +1,10 @@
-import { CH_RANGES, LEADS } from '../../hooks/useWebSocket';
+import { CH_RANGES } from '../../hooks/useWebSocket';
+import { ECG_DISPLAY_LEADS } from '../../lib/ecgDisplayLeads';
 import { ECG_TRACE_COLOR, PPG_TRACE_COLOR, RESP_TRACE_COLOR, TRACE_LINE_WIDTH } from '../../lib/waveformTraceStyle';
 
 export interface DesktopWaveformChannel {
   label: string;
+  /** Stored waveform slot. -1 when the row is calculated and must not be read from the store. */
   index: number;
   color: string;
   min: number;
@@ -12,20 +14,26 @@ export interface DesktopWaveformChannel {
   /** Draw with the monitor ECG window instead of the wide channel range. */
   ecgDisplay?: boolean;
   lineWidth?: number;
+  /** Lead III = Lead II − Lead I, computed while drawing. */
+  deriveLead3?: boolean;
 }
 
-/** All live device channels on one compact strip (8 ECG + PPG + Resp). */
+/** All live display channels on one compact strip (9 ECG + PPG + Resp). */
 export const DESKTOP_WAVEFORM_CHANNELS: DesktopWaveformChannel[] = [
-  ...LEADS.map((label, i) => ({
-    label,
-    index: i,
-    color: ECG_TRACE_COLOR,
-    min: CH_RANGES[i][0],
-    max: CH_RANGES[i][1],
-    ecgScale: true,
-    ecgDisplay: true,
-    lineWidth: TRACE_LINE_WIDTH,
-  })),
+  ...ECG_DISPLAY_LEADS.map((lead) => {
+    const rangeSlot = lead.slot ?? 0;
+    return {
+      label: lead.label,
+      index: lead.slot ?? -1,
+      color: ECG_TRACE_COLOR,
+      min: CH_RANGES[rangeSlot][0],
+      max: CH_RANGES[rangeSlot][1],
+      ecgScale: true,
+      ecgDisplay: true,
+      lineWidth: TRACE_LINE_WIDTH,
+      deriveLead3: lead.slot == null,
+    };
+  }),
   {
     label: 'SpO2 Pleth',
     index: 9,

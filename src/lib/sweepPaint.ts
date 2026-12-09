@@ -3,7 +3,8 @@
  * No allocations: colors, lane objects and the sample rings are owned by the caller.
  */
 
-import type { SweepBuffer } from './sweepFeed';
+import { computeLead3 } from './computeLead3';
+import type { SweepBuffer, SweepChannel } from './sweepFeed';
 import { TRACE_LINE_WIDTH, ecgDisplayHalf } from './waveformTraceStyle';
 import {
   SWEEP_GAP_BREAK_MS,
@@ -30,6 +31,8 @@ export interface SweepLaneView {
   lineWidth?: number;
   /** Monitor ECG window instead of the lane min/max. Pleth and resp stay on min/max. */
   ecgDisplay?: boolean;
+  /** Draw Lead II − Lead I from those two stored rings. `index` is ignored. */
+  deriveLead3?: boolean;
 }
 
 export interface SweepViewConfig {
@@ -83,6 +86,145 @@ const LIGHT: SweepPalette = {
 
 const FONT_10 = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
 const FONT_8 = '600 8px ui-monospace, SFMono-Regular, Menlo, monospace';
+
+function samplesInWindow(
+  ch: SweepChannel,
+  minTime: number,
+  cursorTime: number,
+  windowMs: number,
+): { times: number[]; values: number[] } {
+  const times: number[] = [];
+  const values: number[] = [];
+  const start = firstAtOrAfter(ch.times, ch.oldest, ch.count, ch.capacity, minTime);
+  for (let n = start; n < ch.count; n++) {
+    const idx = (ch.oldest + n) % ch.capacity;
+    const t = ch.times[idx];
+    if (t > cursorTime) break;
+    if (!sampleIsDrawable(t, cursorTime, windowMs)) continue;
+    times.push(t);
+    values.push(ch.values[idx]);
+  }
+  return { times, values };
+}
+
+/**
+ * Pair Lead I and Lead II that share a sample time, then subtract.
+ * A packet writes both leads with the same timestamps, so equal times line up.
+ */
+function lead3InWindow(
+  buffer: SweepBuffer,
+  minTime: number,
+  cursorTime: number,
+  windowMs: number,
+): { times: number[]; values: number[] } | null {
+  const lead1 = buffer.channels[0];
+  const lead2 = buffer.channels[1];
+  if (!lead1 || !lead2 || lead1.count === 0 || lead2.count === 0) return null;
+  const a = samplesInWindow(lead1, minTime, cursorTime, windowMs);
+  const b = samplesInWindow(lead2, minTime, cursorTime, windowMs);
+  const paired1: number[] = [];
+  const paired2: number[] = [];
+  const times: number[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < a.times.length && j < b.times.length) {
+    const dt = a.times[i] - b.times[j];
+    if (dt === 0) {
+      paired1.push(a.values[i]);
+      paired2.push(b.values[j]);
+      times.push(b.times[j]);
+      i++;
+      j++;
+    } else if (dt < 0) {
+      i++;
+    } else {
+      j++;
+    }
+  }
+  if (times.length < 2) return null;
+  return { times, values: computeLead3(paired1, paired2) };
+}
+
+function paintSampleRun(
+  ctx: CanvasRenderingContext2D,
+  times: ArrayLike<number>,
+  values: ArrayLike<number>,
+  lane: SweepLaneView,
+  cursorTime: number,
+  windowMs: number,
+  traceLeft: number,
+  traceWidth: number,
+  gapPx: number,
+  cursorX: number,
+  drawTop: number,
+  drawableH: number,
+) {
+  let min = lane.min;
+  let max = lane.max;
+  if (lane.ecgDisplay) {
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let n = 0; n < values.length; n++) {
+      const v = values[n];
+      if (v < lo) lo = v;
+      if (v > hi) hi = v;
+    }
+    const half = ecgDisplayHalf(lo, hi);
+    min = -half;
+    max = half;
+  }
+  const range = max - min || 1;
+
+  ctx.beginPath();
+  ctx.strokeStyle = lane.color;
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = lane.lineWidth && lane.lineWidth > 0 ? lane.lineWidth : TRACE_LINE_WIDTH;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  let pen = false;
+  let prevX = 0;
+  let prevT = 0;
+  for (let n = 0; n < values.length; n++) {
+    const t = times[n];
+    if (!sampleIsDrawable(t, cursorTime, windowMs)) {
+      if (pen) {
+        ctx.stroke();
+        ctx.beginPath();
+        pen = false;
+      }
+      continue;
+    }
+    const xRel = sweepX(t, windowMs, traceWidth);
+    if (isInEraseGap(xRel, cursorX, gapPx, traceWidth)) {
+      if (pen) {
+        ctx.stroke();
+        ctx.beginPath();
+        pen = false;
+      }
+      continue;
+    }
+    let norm = (values[n] - min) / range;
+    if (norm < 0) norm = 0;
+    else if (norm > 1) norm = 1;
+    const x = traceLeft + xRel;
+    const y = drawTop + (1 - norm) * drawableH;
+    if (!pen) {
+      ctx.moveTo(x, y);
+      pen = true;
+    } else if (xRel + 0.5 < prevX || t - prevT > SWEEP_GAP_BREAK_MS) {
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+    } else {
+      ctx.lineTo(x, y);
+    }
+    prevX = xRel;
+    prevT = t;
+  }
+  if (pen) ctx.stroke();
+  ctx.globalAlpha = 1;
+}
 
 export function paintSweepFrame(
   ctx: CanvasRenderingContext2D,
@@ -177,6 +319,27 @@ export function paintSweepFrame(
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillText(lane.label, 6, midY);
+    }
+
+    if (lane.deriveLead3) {
+      if (cursorTime == null) continue;
+      const derived = lead3InWindow(buffer, cursorTime - windowMs, cursorTime, windowMs);
+      if (!derived) continue;
+      paintSampleRun(
+        ctx,
+        derived.times,
+        derived.values,
+        lane,
+        cursorTime,
+        windowMs,
+        traceLeft,
+        traceWidth,
+        gapPx,
+        cursorX,
+        drawTop,
+        drawableH,
+      );
+      continue;
     }
 
     const ch = buffer.channels[lane.index];

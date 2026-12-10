@@ -5,6 +5,7 @@ import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { IS_LOCAL_MODE } from '../lib/appConfig';
+import { isMockPatchMac } from '../lib/mockPatchSignal';
 import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from '../lib/legalLinks';
 
 /**
@@ -80,12 +81,19 @@ export default function RegisterScreen({ onBackToLogin }: RegisterScreenProps) {
       await updateProfile(user, { displayName: name.trim() });
 
       // 3. Create users/{uid} document in Firestore.
-      // A skipped MAC stays null. The demo device is not written here.
+      // A skipped MAC stays null and devices[] is left unset.
+      // A real MAC is also stored as { name, mac }, the same entry the
+      // device-list + button writes. The demo MAC is never added to devices[].
+      const registered =
+        normalizedMac && !isMockPatchMac(normalizedMac)
+          ? [{ name: 'The Patch 1', mac: normalizedMac }]
+          : undefined;
       await setDoc(doc(db, 'users', user.uid), {
         email:       email.trim(),
         displayName: name.trim(),
         createdAt:   serverTimestamp(),
         deviceMac:   normalizedMac,
+        ...(registered ? { devices: registered } : {}),
       });
 
       // onAuthStateChanged in useAuth detects the new user → dashboard

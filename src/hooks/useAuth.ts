@@ -70,37 +70,46 @@ export function useAuth() {
       return;
     }
 
+    let authGen = 0;
     const unsub = onAuthStateChanged(auth!, async (firebaseUser) => {
+      const gen = ++authGen;
       if (firebaseUser) {
-        // ── Authenticated User ──────────────────────────────────────────────
+        // Hold the loading gate. The logged-out screen already has
+        // authLoading false, and setCurrentUser would otherwise let
+        // auto-start read the profile before RegisterScreen finishes it.
+        setAuthLoading(true);
         setCurrentUser(firebaseUser);
 
-        // Read or create the user document in Firestore
-        // (db is non-null here: this branch only runs when !IS_LOCAL_MODE)
         const userRef = doc(db!, 'users', firebaseUser.uid);
-        const snap = await getDoc(userRef);
+        let snap = await getDoc(userRef);
+        // Registration writes the doc just after createUser. Give that
+        // write time to land before creating an empty profile.
+        for (let attempt = 0; attempt < 8 && !snap.exists(); attempt++) {
+          await new Promise((resolve) => setTimeout(resolve, 250));
+          if (gen !== authGen) return;
+          snap = await getDoc(userRef);
+        }
+        if (gen !== authGen) return;
 
         if (!snap.exists()) {
-          // First time — create user profile document
+          // Profile fields only. merge so a deviceMac / devices[] written
+          // a moment later is not replaced by an empty document.
           await setDoc(userRef, {
             email: firebaseUser.email,
             displayName: firebaseUser.displayName ?? firebaseUser.email,
             createdAt: serverTimestamp(),
-            deviceMac: null,
-          });
-          setDeviceMac(null);
-          setBodyWeightKg(null);
-          const created = await getDoc(userRef);
-          setAccountCreatedAt(createdAtToMs(created.data()?.createdAt));
-        } else {
-          // Existing user — load linked device MAC address
-          const data = snap.data();
-          setDeviceMac(data.deviceMac ?? null);
-          setAccountCreatedAt(createdAtToMs(data.createdAt));
-          setBodyWeightKg(
-            parseBodyWeightKg(data.weightKg) ?? loadLocalBodyWeightKg(firebaseUser.uid)
-          );
+          }, { merge: true });
+          if (gen !== authGen) return;
+          snap = await getDoc(userRef);
         }
+
+        const data = snap.data() ?? {};
+        setDeviceMac(typeof data.deviceMac === 'string' ? data.deviceMac : null);
+        setAccountCreatedAt(createdAtToMs(data.createdAt));
+        setBodyWeightKg(
+          parseBodyWeightKg(data.weightKg) ?? loadLocalBodyWeightKg(firebaseUser.uid)
+        );
+        if (gen !== authGen) return;
         setAuthLoading(false);
         return;
       }

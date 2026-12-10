@@ -373,6 +373,24 @@ function buildSimPacket(t: number, mode: SimMode) {
 
 // ─── WebSocket Hook ───────────────────────────────────────────────────────────
 
+/** Resolves once Firebase has a signed-in user. A single null callback is not enough. */
+function waitForAuthUser(): Promise<import('firebase/auth').User | null> {
+  if (!auth) return Promise.resolve(null);
+  if (auth.currentUser) return Promise.resolve(auth.currentUser);
+  return new Promise((resolve) => {
+    const timeout = window.setTimeout(() => {
+      unsub();
+      resolve(auth.currentUser);
+    }, 4000);
+    const unsub = auth.onAuthStateChanged((user) => {
+      if (!user) return;
+      window.clearTimeout(timeout);
+      unsub();
+      resolve(user);
+    });
+  });
+}
+
 export const useWebSocket = () => {
   const setConnected        = useStore(s => s.setConnected);
   const setConnectionStatus = useStore(s => s.setConnectionStatus);
@@ -903,23 +921,23 @@ export const useWebSocket = () => {
           return;
         }
 
-        const user = await new Promise<import('firebase/auth').User | null>((resolve) => {
-          if (auth!.currentUser) { resolve(auth!.currentUser); return; }
-          const unsub = auth!.onAuthStateChanged((u) => { unsub(); resolve(u); });
-        });
+        const user = await waitForAuthUser();
 
-        if (!user) {
-          console.warn('[WS] onopen: no authenticated user, closing');
-          ws.close();
+        if (!user || wsRef.current !== ws) {
+          if (wsRef.current === ws) {
+            console.warn('[WS] onopen: no authenticated user, closing');
+            ws.close();
+          }
           return;
         }
 
         try {
           const token = await user.getIdToken(true);
+          if (ws.readyState !== WebSocket.OPEN || wsRef.current !== ws) return;
           ws.send(JSON.stringify({ type: 'auth', token, deviceMac: deviceMac ?? '' }));
         } catch (err) {
           console.error('[WS] Failed to get ID token:', err);
-          ws.close();
+          if (wsRef.current === ws) ws.close();
         }
       };
 
@@ -984,8 +1002,16 @@ export const useWebSocket = () => {
     return () => {
       setMockPacketSink(null);
       clearTimeout(reconnect);
-      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-        wsRef.current.close();
+      const ws = wsRef.current;
+      wsRef.current = null;
+      if (ws) {
+        ws.onopen = null;
+        ws.onmessage = null;
+        ws.onerror = null;
+        ws.onclose = null;
+        if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+          ws.close();
+        }
       }
       stopSim();
     };

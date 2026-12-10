@@ -68,7 +68,7 @@ const SideMenu: React.FC<SideMenuProps> = ({ onOpenAiCoach }) => {
               animate={drawerMotion.animate}
               exit={drawerMotion.exit}
               transition={drawerMotion.transition}
-              className="fixed right-0 top-0 h-full w-full max-w-[28rem] sm:max-w-[32rem] z-[70] flex flex-col bg-slate-950/95 backdrop-blur-2xl shadow-2xl border-l border-slate-800/80 pt-[env(safe-area-inset-top,0px)]"
+              className="fixed inset-y-0 right-0 h-dvh max-h-dvh w-full max-w-[28rem] sm:max-w-[32rem] z-[70] flex flex-col overflow-hidden bg-slate-950/95 backdrop-blur-2xl shadow-2xl border-l border-slate-800/80 pt-[env(safe-area-inset-top,0px)]"
             >
               {/* Header — same family as AI Coach */}
               <div className="flex items-center justify-between px-5 pt-4 pb-4 border-b border-slate-800/80 flex-shrink-0 gap-3">
@@ -197,21 +197,19 @@ const SideMenu: React.FC<SideMenuProps> = ({ onOpenAiCoach }) => {
                       <span className="text-[13px] font-medium">Switch Device</span>
                       <ChevronRight size={14} className="ml-auto text-[#6B7280] group-hover:text-[#A0A0A8] transition-colors" />
                     </button>
+
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      title="Sign out"
+                      className="flex items-center gap-3 w-full px-3.5 py-3 rounded-2xl border border-transparent transition-colors group text-[#A0A0A8] hover:text-rose-400 hover:bg-rose-500/10 hover:border-rose-500/20"
+                    >
+                      <LogOut size={16} className="shrink-0" />
+                      <span className="text-[13px] font-medium">Sign out</span>
+                    </button>
                   </div>
                 </div>
               </nav>
-
-              <div className="flex-shrink-0 border-t border-slate-800/80 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  title="Sign out"
-                  className="flex items-center gap-3 w-full px-3.5 py-3 rounded-2xl border border-transparent transition-colors group text-[#6B7280] hover:text-rose-400 hover:bg-rose-500/10 hover:border-rose-500/20"
-                >
-                  <LogOut size={16} className="shrink-0" />
-                  <span className="text-[13px] font-medium">Sign out</span>
-                </button>
-              </div>
             </motion.div>
           </>
         )}

@@ -462,7 +462,8 @@ const useStore = create<
             temp: typeof v.temperature.value === 'number' ? v.temperature.value : null,
             // '--' when respiration couldn't be estimated → null, like temp.
             rr: typeof v.respirationRate.value === 'number' ? v.respirationRate.value : null,
-            bp: v.bloodPressure.value === '--' ? null : (v.bloodPressure.value as string),
+            // BP is display-only. Events must not persist the reading.
+            bp: null,
           },
           userId
         ).then((firestoreId) => {

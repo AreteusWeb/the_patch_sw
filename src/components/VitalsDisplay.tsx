@@ -5,15 +5,26 @@ import { cn } from '../utils/cn';
 import { SeverityLevel, VitalStatus } from '../types';
 import { useDataFreshness } from '../hooks/useDataFreshness';
 import DataFreshnessBadge from './DataFreshnessBadge';
-import { SHOW_BLOOD_PRESSURE, SHOW_TEMPERATURE } from '../lib/appConfig';
+import { SHOW_TEMPERATURE } from '../lib/appConfig';
 
 /**
  * Renders directional arrows indicating changes in vital severity trends.
  */
-const SeverityArrows: React.FC<{ trend: 'up' | 'down' | 'stable'; severity: SeverityLevel; color: string; size: number }> = ({ trend, severity, color, size }) => {
-  if (severity === 'normal') return null;
-  if (trend === 'up') return <ArrowUp size={size} className={color} strokeWidth={2} />;
-  if (trend === 'down') return <ArrowDown size={size} className={color} strokeWidth={2} />;
+const SeverityArrows: React.FC<{
+  trend: 'up' | 'down' | 'stable';
+  severity: SeverityLevel;
+  color: string;
+  size: number;
+  /** BP Trend: draw up or down even when the reading is not an alarm. Flat draws nothing. */
+  prominent?: boolean;
+}> = ({ trend, severity, color, size, prominent = false }) => {
+  if (!prominent && severity === 'normal') return null;
+  if (trend === 'up') {
+    return <ArrowUp size={size} className={prominent ? 'text-amber-300' : color} strokeWidth={2.5} />;
+  }
+  if (trend === 'down') {
+    return <ArrowDown size={size} className={prominent ? 'text-sky-300' : color} strokeWidth={2.5} />;
+  }
   return null;
 };
 
@@ -67,7 +78,10 @@ const VitalCard: React.FC<{
   hasData?: boolean;         // ← new: false = show '--'
   onAlertTap?: () => void;
   goLiveSignal?: number;
-}> = ({ label, status, color = "text-white", size = 'normal', showUnit = true, frozen, disconnected, hasData = true, onAlertTap, goLiveSignal }) => {
+  /** Show the trend arrow at the same scale as the number, including flat. */
+  prominentTrend?: boolean;
+  badge?: React.ReactNode;
+}> = ({ label, status, color = "text-white", size = 'normal', showUnit = true, frozen, disconnected, hasData = true, onAlertTap, goLiveSignal, prominentTrend = false, badge }) => {
   const [dismissed, setDismissed] = React.useState(false);
   const dismissTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -196,23 +210,29 @@ const VitalCard: React.FC<{
         </div>
 
         {/* Severity arrows — hide while scrubbing past (values still update) */}
-        {!frozen && !disconnected && !showDash && (
+        {!frozen && !showDash && (prominentTrend || !disconnected) && (
           <SeverityArrows
             trend={status.trend}
             severity={status.severity}
             color={color}
-            size={isXL ? 36 : size === 'normal' ? 24 : 18}
+            size={prominentTrend
+              ? (isXL ? 48 : size === 'normal' ? 32 : 22)
+              : (isXL ? 36 : size === 'normal' ? 24 : 18)}
+            prominent={prominentTrend}
           />
         )}
       </div>
 
       <span className={cn(
-        "font-normal uppercase tracking-widest mt-1 transition-all duration-300",
+        "flex items-center gap-1 font-normal uppercase tracking-widest mt-1 transition-all duration-300",
         size === 'sm' ? 'text-[8px]' : 'text-xs',
         disconnected ? "text-slate-600"
           : frozen ? "text-teal-700"
           : "text-slate-500"
-      )}>{label}</span>
+      )}>
+        {label}
+        {badge}
+      </span>
     </div>
   );
 };
@@ -309,13 +329,13 @@ const VitalsDisplay: React.FC<VitalsDisplayProps> = ({ compact }) => {
           goLiveSignal={goLiveSignal}
         />
         <VitalCard
-          label="Blood Pressure"
+          label="BP Trend"
           status={displayVitals.bloodPressure}
           size={compact ? 'sm' : 'normal'}
           frozen={isPastScrub}
           disconnected={!isLiveData}
-          hasData={SHOW_BLOOD_PRESSURE && hasData}
-          onAlertTap={SHOW_BLOOD_PRESSURE && isAdvanced && isLiveData ? () => handleAlertTap(['hypertension', 'hypotension']) : undefined}
+          hasData={hasData && displayVitals.bloodPressure.value !== '--'}
+          prominentTrend
           goLiveSignal={goLiveSignal}
         />
       </div>

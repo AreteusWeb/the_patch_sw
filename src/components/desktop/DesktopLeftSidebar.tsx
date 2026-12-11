@@ -7,7 +7,6 @@ import { useDataFreshness } from '../../hooks/useDataFreshness';
 import DataFreshnessBadge from '../DataFreshnessBadge';
 import {
   SHOW_ACTIVITY_SELECTOR,
-  SHOW_BLOOD_PRESSURE,
   SHOW_STEPS,
   SHOW_TEMPERATURE,
 } from '../../lib/appConfig';
@@ -21,10 +20,11 @@ import {
 } from '../../lib/vitalsTrend';
 import VitalTrendBars from './VitalTrendBars';
 
-const TrendIcon: React.FC<{ trend: VitalStatus['trend'] }> = ({ trend }) => {
-  if (trend === 'up') return <ArrowUp size={10} className="text-amber-400" />;
-  if (trend === 'down') return <ArrowDown size={10} className="text-sky-400" />;
-  return <Minus size={10} className="text-slate-600" />;
+const TrendIcon: React.FC<{ trend: VitalStatus['trend']; size?: number }> = ({ trend, size = 10 }) => {
+  const prominent = size > 10;
+  if (trend === 'up') return <ArrowUp size={size} className={prominent ? 'text-amber-300' : 'text-amber-400'} />;
+  if (trend === 'down') return <ArrowDown size={size} className={prominent ? 'text-sky-300' : 'text-sky-400'} />;
+  return <Minus size={size} className={prominent ? 'text-slate-300' : 'text-slate-600'} />;
 };
 
 interface VitalRowProps {
@@ -126,7 +126,9 @@ interface DesktopLeftSidebarProps {
 const DesktopLeftSidebar: React.FC<DesktopLeftSidebarProps> = ({ vitalsTrend }) => {
   const vitals = useStore(s => s.vitals);
   const activity = useStore(s => s.activity);
+  const bpValue = vitals.bloodPressure.value;
   const { dimmed, freshness, staleAgeLabel } = useDataFreshness();
+  const bpDash = freshness === 'NO_DATA' || bpValue === '--';
 
   const spo2Percent = typeof vitals.spo2.value === 'number' ? vitals.spo2.value : 0;
 
@@ -163,14 +165,30 @@ const DesktopLeftSidebar: React.FC<DesktopLeftSidebarProps> = ({ vitalsTrend }) 
           barPercent={spo2Percent}
         />
 
-        {SHOW_BLOOD_PRESSURE && (
-          /* No BP sensor → no trend (it used to plot the ECG waveform here). */
-          <VitalRow
-            label="BP (PTT)"
-            status={vitals.bloodPressure}
-            sparkColor="#94a3b8"
-          />
-        )}
+        <div className={cn(
+          'py-3 border-b border-slate-800/60 transition-opacity duration-300',
+          dimmed && 'opacity-50'
+        )}>
+          <div className="mb-1.5 text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500">
+            BP Trend
+          </div>
+          <div className="flex items-center gap-2">
+            <span className={cn(
+              'text-2xl font-light tabular-nums leading-none',
+              bpDash ? 'text-slate-600' : dimmed ? 'text-slate-400' : 'text-white'
+            )}>
+              {bpDash ? '--' : bpValue}
+            </span>
+            {!bpDash && (
+              <>
+                <span className="text-xs text-slate-500">mmHg</span>
+                {vitals.bloodPressure.trend !== 'stable' && (
+                  <TrendIcon trend={vitals.bloodPressure.trend} size={22} />
+                )}
+              </>
+            )}
+          </div>
+        </div>
 
         <VitalRow
           label="Respiration"

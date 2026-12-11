@@ -25,14 +25,9 @@
  *   (server.cjs does not sign-extend yet — worth reporting to Axel/backend,
  *   since it may be corrupting negative values in GCS chunks.)
  * - HR is calculated from Lead II (standard clinical choice for R-peak detection).
- * - Temperature and Blood Pressure are NOT invented from real data: the
- *   hardware doesn't have those sensors (BP never will; Temp is pending).
- *   updateVitals is simply never called for them here.
- *   NOTE: the zustand store's default vitals (temperature: 36.5, bloodPressure:
- *   '118/75') still need to be changed to '--' separately in useStore.ts —
- *   this file not calling updateVitals for them does NOT make the UI show
- *   '--', it just means the store's hardcoded default stays displayed forever.
- *   Flag this to whoever owns useStore.ts.
+ * - Temperature is NOT invented from waveform samples (sensor still pending).
+ *   Blood pressure is not derived from ECG/PPG. A ["BP", sys, dia] message
+ *   is handled in onmessage (not handlePacket) and stored as SYS/DIA.
  * - The simulator (SIMULATOR section) is left intact. It still sends the
  *   legacy positional format; handlePacket reads it as a fallback so nothing
  *   breaks if startSim() is re-enabled. Its fake Temp channel (old index 6)
@@ -52,6 +47,9 @@ import { auth } from '../lib/firebase';
 import { WS_URL, IS_LOCAL_MODE, SWEEP_GRAPH_ENABLED } from '../lib/appConfig';
 import { sweepFeed } from '../lib/sweepFeed';
 import { isMockSignalRunning, setMockPacketSink } from '../lib/mockPatchSignal';
+import { installMockBp } from '../lib/mockVitals';
+import { applyBpReading, clearMockBpOnRealPacket } from '../lib/bpReading';
+import { parseBpValues } from '../lib/parseBp';
 import { realPacketArrived } from './useMockAutoStart';
 import { SWEEP_SAMPLE_PERIOD_MS, resolvePacketStartMs } from '../lib/sweepGeometry';
 import {
@@ -390,6 +388,8 @@ function waitForAuthUser(): Promise<import('firebase/auth').User | null> {
     });
   });
 }
+
+installMockBp();
 
 export const useWebSocket = () => {
   const setConnected        = useStore(s => s.setConnected);
@@ -941,38 +941,60 @@ export const useWebSocket = () => {
         }
       };
 
+      const acceptPatchMessage = (msg: unknown) => {
+        // BP is its own message, not a waveform channel. Never call handlePacket.
+        if (Array.isArray(msg) && msg.length === 3 && msg[0] === 'BP') {
+          if (!isMockSignalRunning()) {
+            const parsed = parseBpValues(msg[1], msg[2]);
+            if (parsed) applyBpReading(parsed.sys, parsed.dia, false);
+          }
+          return;
+        }
+
+        if (!msg || typeof msg !== 'object') return;
+        const record = msg as { channels?: unknown; type?: string };
+
+        if (record.channels) {
+          if (isMockSignalRunning()) {
+            // Demo owns the trace. Drop the live frame so it cannot clear
+            // isSimulatedStream or draw on top of the mock.
+          } else {
+            realPacketArrived();
+            useStore.getState().setIsSimulatedStream(false);
+            clearMockBpOnRealPacket();
+            handlePacket(msg as { timestamp: number; channels: unknown[] });
+          }
+        }
+
+        if (record.type === 'auth_ok' && !isMockSignalRunning()) {
+          // WS authenticated — still waiting for the physical patch to stream data.
+          setConnected(false);
+          setConnectionStatus('Connecting');
+        }
+
+        if (record.type === 'device_disconnected' && !isMockSignalRunning()) {
+          setConnected(false);
+          setConnectionStatus('Disconnected');
+          // Keep hasRealData + last vitals → STALE UI (not NO_DATA wipe).
+          closeSampleSession();
+        }
+      };
+
       ws.onmessage = ({ data }) => {
         if (data instanceof ArrayBuffer) {
           // Binary payloads ignored — auscultation audio is not supported.
           return;
         }
         try {
-          const msg = JSON.parse(data as string);
-          if (msg.channels) {
-            if (isMockSignalRunning()) {
-              // Demo owns the trace. Drop the live frame so it cannot clear
-              // isSimulatedStream or draw on top of the mock.
-            } else {
-              realPacketArrived();
-              useStore.getState().setIsSimulatedStream(false);
-              handlePacket(msg);
-            }
-          }
-
-          if (msg.type === 'auth_ok' && !isMockSignalRunning()) {
-            // WS authenticated — still waiting for the physical patch to stream data.
-            setConnected(false);
-            setConnectionStatus('Connecting');
-          }
-
-          if (msg.type === 'device_disconnected' && !isMockSignalRunning()) {
-            setConnected(false);
-            setConnectionStatus('Disconnected');
-            // Keep hasRealData + last vitals → STALE UI (not NO_DATA wipe).
-            closeSampleSession();
-          }
+          acceptPatchMessage(JSON.parse(data as string));
         } catch { /* ignore non-JSON messages */ }
       };
+
+      // Dev builds only. Production strips this assignment, so the injector
+      // is not present on a deployed bundle.
+      if (import.meta.env.DEV) {
+        window.__injectPatchMessage = acceptPatchMessage;
+      }
 
       ws.onclose = () => {
         if (!isMockSignalRunning()) {
@@ -1000,6 +1022,7 @@ export const useWebSocket = () => {
     setMockPacketSink((packet) => handlePacket(packet));
 
     return () => {
+      if (import.meta.env.DEV) delete window.__injectPatchMessage;
       setMockPacketSink(null);
       clearTimeout(reconnect);
       const ws = wsRef.current;

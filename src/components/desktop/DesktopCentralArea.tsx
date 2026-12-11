@@ -7,7 +7,6 @@ import MultiChannelSweepCanvas from './MultiChannelSweepCanvas';
 import {
   resolveWaveformMode,
   SHOW_ACTIVITY_SELECTOR,
-  SHOW_BLOOD_PRESSURE,
   SHOW_ECG_CONTROLS,
   SHOW_STEPS,
   SHOW_TEMPERATURE,
@@ -128,23 +127,14 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
           </div>
 
           {/* Non-waveform sensors — numeric only until hardware sends traces */}
-          {(SHOW_BLOOD_PRESSURE || SHOW_TEMPERATURE || SHOW_ACTIVITY_SELECTOR || SHOW_STEPS) && (
+          {(SHOW_TEMPERATURE || SHOW_ACTIVITY_SELECTOR || SHOW_STEPS) && (
           <div className={cn(
             'mt-2 flex-shrink-0 grid gap-2 text-[10px]',
-            [SHOW_BLOOD_PRESSURE, SHOW_TEMPERATURE, SHOW_ACTIVITY_SELECTOR || SHOW_STEPS]
-              .filter(Boolean).length === 3
-              ? 'grid-cols-3'
-              : [SHOW_BLOOD_PRESSURE, SHOW_TEMPERATURE, SHOW_ACTIVITY_SELECTOR || SHOW_STEPS]
-                .filter(Boolean).length === 2
-                ? 'grid-cols-2'
-                : 'grid-cols-1'
+            [SHOW_TEMPERATURE, SHOW_ACTIVITY_SELECTOR || SHOW_STEPS]
+              .filter(Boolean).length === 2
+              ? 'grid-cols-2'
+              : 'grid-cols-1'
           )}>
-            {SHOW_BLOOD_PRESSURE && (
-              /* The patch has no BP sensor, so "pending" would imply data is coming. */
-              <div className="px-2 py-1.5 rounded-lg border border-slate-800/80 bg-slate-950/40 text-slate-500">
-                BP Trend <span className="text-slate-600">— no sensor</span>
-              </div>
-            )}
             {SHOW_TEMPERATURE && (
               <div className="px-2 py-1.5 rounded-lg border border-slate-800/80 bg-slate-950/40 text-slate-500">
                 Temp <span className="text-slate-300 tabular-nums">{tempDisplay}</span>

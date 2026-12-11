@@ -7,12 +7,12 @@ import { useFitnessSessionElapsed } from '../../hooks/useFitnessSessionElapsed';
 import type { VitalStatus } from '../../types';
 import { useDataFreshness } from '../../hooks/useDataFreshness';
 import DataFreshnessBadge from '../DataFreshnessBadge';
-import { SHOW_BLOOD_PRESSURE } from '../../lib/appConfig';
 
-const TrendIcon: React.FC<{ trend: VitalStatus['trend'] }> = ({ trend }) => {
-  if (trend === 'up') return <ArrowUp size={10} className="text-amber-400" />;
-  if (trend === 'down') return <ArrowDown size={10} className="text-sky-400" />;
-  return <Minus size={10} className="text-slate-600" />;
+const TrendIcon: React.FC<{ trend: VitalStatus['trend']; size?: number }> = ({ trend, size = 10 }) => {
+  const prominent = size > 10;
+  if (trend === 'up') return <ArrowUp size={size} className={prominent ? 'text-amber-300' : 'text-amber-400'} />;
+  if (trend === 'down') return <ArrowDown size={size} className={prominent ? 'text-sky-300' : 'text-sky-400'} />;
+  return <Minus size={size} className={prominent ? 'text-slate-300' : 'text-slate-600'} />;
 };
 
 const MiniSparkline: React.FC<{ data: number[]; color?: string; muted?: boolean }> = ({
@@ -55,10 +55,12 @@ interface FitnessLeftSidebarProps {
 
 const FitnessLeftSidebar: React.FC<FitnessLeftSidebarProps> = ({ waveforms }) => {
   const vitals = useStore(s => s.vitals);
+  const bpValue = vitals.bloodPressure.value;
   const fitnessSessionStatus = useStore(s => s.fitnessSessionStatus);
   const elapsed = useFitnessSessionElapsed();
   const { freshness, dimmed, isLiveData, staleAgeLabel } = useDataFreshness();
   const showDash = freshness === 'NO_DATA';
+  const bpDash = showDash || bpValue === '--';
 
   const hr = vitals.heartRate.value;
   const zone = getHrZone(hr);
@@ -148,19 +150,27 @@ const FitnessLeftSidebar: React.FC<FitnessLeftSidebarProps> = ({ waveforms }) =>
           )}
         </div>
 
-        {SHOW_BLOOD_PRESSURE && (
-          <div className={cn('py-3 border-b border-slate-800/60 transition-opacity duration-300', dimmed && 'opacity-50')}>
-            <div className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1.5">
-              BP (PTT)
-            </div>
-            <div className={cn(
-              'text-2xl font-light tabular-nums',
-              showDash ? 'text-slate-600' : dimmed ? 'text-slate-400' : 'text-white'
-            )}>
-              {showDash ? '--' : vitals.bloodPressure.value}
-            </div>
+        <div className={cn('py-3 border-b border-slate-800/60 transition-opacity duration-300', dimmed && 'opacity-50')}>
+          <div className="mb-1.5 text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500">
+            BP Trend
           </div>
-        )}
+          <div className="flex items-center gap-2">
+            <span className={cn(
+              'text-2xl font-light tabular-nums leading-none',
+              bpDash ? 'text-slate-600' : dimmed ? 'text-slate-400' : 'text-white'
+            )}>
+              {bpDash ? '--' : bpValue}
+            </span>
+            {!bpDash && (
+              <>
+                <span className="text-xs text-slate-500">mmHg</span>
+                {vitals.bloodPressure.trend !== 'stable' && (
+                  <TrendIcon trend={vitals.bloodPressure.trend} size={22} />
+                )}
+              </>
+            )}
+          </div>
+        </div>
 
         <div className={cn('py-3 border-b border-slate-800/60 transition-opacity duration-300', dimmed && 'opacity-50')}>
           <div className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1.5">

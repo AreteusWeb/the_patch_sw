@@ -12,3 +12,8 @@ interface ImportMetaEnv {
   readonly VITE_SHOW_ECG_CONTROLS?: string;
   readonly VITE_SHOW_CALORIES?: string;
 }
+
+interface Window {
+  /** Dev-only injector for a parsed Patch message. Absent in production builds. */
+  __injectPatchMessage?: (message: unknown) => void;
+}

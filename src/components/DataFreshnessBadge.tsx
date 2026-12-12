@@ -26,12 +26,12 @@ const DataFreshnessBadge: React.FC<DataFreshnessBadgeProps> = ({
     return (
       <span
         className={cn(
-          'inline-flex items-center rounded-md border border-amber-500/35 bg-amber-500/10 font-bold uppercase tracking-wider text-amber-400',
+          'inline-flex items-center rounded-md border border-amber-500/35 bg-amber-500/10 font-bold tracking-wide text-amber-400',
           compact ? 'px-1.5 py-0.5 text-[8px]' : 'px-2 py-0.5 text-[9px]',
           className
         )}
       >
-        DEMO
+        mock data
       </span>
     );
   }

@@ -294,7 +294,10 @@ const VitalsDisplay: React.FC<VitalsDisplayProps> = ({ compact }) => {
     )}>
 
       {(isPastScrub || !isLiveData) && (
-        <div className="absolute top-1 right-2 z-10 flex items-center gap-1">
+        <div className={cn(
+          'absolute top-1 z-10 flex items-center gap-1',
+          !isPastScrub && freshness === 'DEMO' ? 'left-1/2 -translate-x-1/2' : 'right-2'
+        )}>
           {isPastScrub ? (
             <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-500/10 border border-teal-500/20">
               <span className="w-1 h-1 rounded-full bg-teal-500" />

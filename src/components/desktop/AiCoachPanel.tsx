@@ -1662,7 +1662,7 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
       ref={rootRef}
       className={cn(
         'h-full min-h-0 flex flex-col overflow-hidden',
-        isFullscreen ? 'bg-black pt-[env(safe-area-inset-top)]' : 'bg-slate-950/95'
+        isFullscreen ? 'bg-black pt-[env(safe-area-inset-top)]' : 'bg-[#0a0a0f]'
       )}
     >
       <div
@@ -1796,7 +1796,7 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
                 >
                   <CoachHistorySidebar
                     {...historySidebarProps}
-                    className="flex-1 min-w-0 bg-slate-950"
+                    className="flex-1 min-w-0 bg-[#0a0a0f]"
                   />
                 </motion.div>
               </>
@@ -1811,7 +1811,7 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
             style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
           >
             {(historyLoading || openingSessionId) && (
-              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-slate-950/70 backdrop-blur-[2px]">
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#0a0a0f]/90">
                 <Loader2 size={28} className="animate-spin text-[#A0A0A8]" />
                 <p className="text-[11px] text-[#A0A0A8] font-medium">
                   {openingSessionId
@@ -1822,7 +1822,7 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
             )}
 
             {startingNew && (
-              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-slate-950/70 backdrop-blur-[2px]">
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#0a0a0f]/90">
                 <Loader2 size={28} className="animate-spin text-[#A0A0A8]" />
                 <p className="text-[11px] text-[#A0A0A8] font-medium">
                   Starting new conversation…
@@ -1969,7 +1969,7 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
                       : 'Ask your coach…'
                 }
                 className={cn(
-                  'flex-1 min-w-0 resize-none overflow-y-auto scrollbar-hide bg-slate-900/80 border border-slate-700/80 rounded-2xl px-3.5 py-2.5 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/25 shadow-[inset_0_1px_0_rgba(245,245,245,0.04)] placeholder:text-[#6B7280] disabled:opacity-50 leading-[1.45] transition-[border-color,box-shadow]',
+                  'flex-1 min-w-0 resize-none overflow-y-auto scrollbar-hide bg-[#12121a] border border-white/10 rounded-2xl px-3.5 py-2.5 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/25 shadow-[inset_0_1px_0_rgba(245,245,245,0.04)] placeholder:text-[#6B7280] disabled:opacity-50 leading-[1.45] transition-[border-color,box-shadow]',
                   // 16px always — avoids iOS zoom that blows up the mobile split layout
                   'text-base',
                   // Taller while dictating so long STT drafts stay readable

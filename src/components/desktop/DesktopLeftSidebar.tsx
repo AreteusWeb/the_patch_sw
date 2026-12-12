@@ -31,6 +31,14 @@ interface VitalRowProps {
   label: string;
   status: VitalStatus;
   unit?: string;
+  /** Larger readout, used for the top heart-rate number. */
+  large?: boolean;
+  /** Trace color for the label, and for the number when a reading is on screen. */
+  valueColor?: string;
+  /** Vertical fill to the right of the number (SpO2), using valueColor. */
+  verticalBar?: boolean;
+  /** Skip the row divider when the cell sits inside a grouped pair. */
+  borderless?: boolean;
   /** Per-second history; omit for vitals with no sensor (empty state, no fake bars). */
   trendValues?: (number | null)[];
   trendMinRange?: number;
@@ -42,6 +50,10 @@ const VitalRow: React.FC<VitalRowProps> = ({
   label,
   status,
   unit,
+  large = false,
+  valueColor,
+  verticalBar = false,
+  borderless = false,
   trendValues,
   trendMinRange = 1,
   sparkColor = '#2dd4bf',
@@ -65,27 +77,55 @@ const VitalRow: React.FC<VitalRowProps> = ({
   return (
     <div
       className={cn(
-        'py-3 border-b border-slate-800/60 last:border-b-0 transition-opacity duration-300',
+        'py-3 transition-opacity duration-300',
+        !borderless && 'border-b border-slate-800/60 last:border-b-0',
         dimmed && 'opacity-50'
       )}
     >
-      <div className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1.5">
+      <div
+        className="text-[10px] font-bold uppercase tracking-[0.2em] mb-1.5"
+        style={{ color: valueColor ?? '#64748b' }}
+      >
         {label}
       </div>
-      <div className="flex items-baseline gap-1.5 mb-2">
-        <span className={cn(
-          'text-2xl font-light tabular-nums',
-          showDash ? 'text-slate-600' : dimmed ? 'text-slate-400' : 'text-white'
-        )}>
-          {showDash ? '--' : status.value}
-        </span>
-        {unit && !showDash && (
-          <span className="text-xs text-slate-500">{unit}</span>
+      <div className="flex items-end justify-between gap-2 mb-2">
+        <div className="flex items-baseline gap-1.5 min-w-0">
+          <span
+            className={cn(
+              'font-semibold tabular-nums leading-none tracking-tight',
+              large ? 'text-8xl' : 'text-3xl',
+              showDash ? 'text-slate-600' : dimmed ? 'text-slate-400' : ''
+            )}
+            style={!showDash && !dimmed ? { color: valueColor ?? '#f8fafc' } : undefined}
+          >
+            {showDash ? '--' : status.value}
+          </span>
+          {unit && !showDash && !verticalBar && (
+            <span className="text-xs" style={{ color: valueColor ?? '#64748b' }}>{unit}</span>
+          )}
+          {showLiveChrome && !showDash && <TrendIcon trend={status.trend} />}
+        </div>
+        {verticalBar && (
+          <div className="flex flex-col items-center gap-1 flex-shrink-0 pb-0.5">
+            {unit && (
+              <span className="text-[10px] leading-none" style={{ color: valueColor ?? '#64748b' }}>
+                {unit}
+              </span>
+            )}
+            <div className="w-1.5 h-10 rounded-full bg-slate-800 overflow-hidden flex items-end">
+              <div
+                className="w-full rounded-full transition-all duration-500"
+                style={{
+                  height: showDash ? '0%' : `${Math.min(100, Math.max(0, barPercent ?? 0))}%`,
+                  background: dimmed ? 'rgb(148 163 184 / 0.55)' : (valueColor ?? '#22e7ff'),
+                }}
+              />
+            </div>
+          </div>
         )}
-        {showLiveChrome && !showDash && <TrendIcon trend={status.trend} />}
       </div>
 
-      {barPercent != null && !showDash && (
+      {barPercent != null && !showDash && !verticalBar && (
         <div className="h-1.5 bg-slate-800 rounded-full overflow-hidden mb-2">
           <div
             className={cn(
@@ -97,20 +137,22 @@ const VitalRow: React.FC<VitalRowProps> = ({
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-2">
-        <VitalTrendBars
-          trend={trend}
-          minRange={trendMinRange}
-          color={sparkColor}
-          muted={dimmed}
-          emptyLabel={trendEmptyLabel}
-        />
-        {trend && (
-          <span className="text-[9px] text-slate-600 uppercase tracking-wider flex-shrink-0">
-            Last {formatTrendSpan(trend.spanSec)}
-          </span>
-        )}
-      </div>
+      {trendValues && (
+        <div className="flex items-center justify-between gap-2">
+          <VitalTrendBars
+            trend={trend}
+            minRange={trendMinRange}
+            color={sparkColor}
+            muted={dimmed}
+            emptyLabel={trendEmptyLabel}
+          />
+          {trend && (
+            <span className="text-[9px] text-slate-600 uppercase tracking-wider flex-shrink-0">
+              Last {formatTrendSpan(trend.spanSec)}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 };
@@ -133,7 +175,7 @@ const DesktopLeftSidebar: React.FC<DesktopLeftSidebarProps> = ({ vitalsTrend }) 
   const spo2Percent = typeof vitals.spo2.value === 'number' ? vitals.spo2.value : 0;
 
   return (
-    <aside className="hidden min-[1280px]:block w-56 flex-shrink-0 border-r border-slate-800/80 bg-slate-950/40 overflow-y-auto scrollbar-hide">
+    <aside className="hidden min-[1280px]:block w-72 flex-shrink-0 border-l border-slate-800/80 bg-slate-950/40 overflow-y-auto scrollbar-hide">
       <div className="px-4 py-3 flex items-center justify-between gap-2">
         <h2 className="text-[10px] font-bold uppercase tracking-[0.25em] text-slate-500 mb-0">
           Quick Vitals
@@ -150,18 +192,45 @@ const DesktopLeftSidebar: React.FC<DesktopLeftSidebarProps> = ({ vitalsTrend }) 
           label="Heart Rate"
           status={vitals.heartRate}
           unit="bpm"
+          large
+          valueColor="#22ff88"
           trendValues={vitalsTrend.hr}
           trendMinRange={TREND_MIN_RANGE.hr}
-          sparkColor="#2dd4bf"
+          sparkColor="#22ff88"
         />
+
+        <div className="grid grid-cols-2 gap-3 border-b border-slate-800/60">
+          <VitalRow
+            label="Respiration"
+            status={vitals.respirationRate}
+            unit="bpm"
+            borderless
+            valueColor="#ffe14a"
+            trendValues={vitalsTrend.rr}
+            trendMinRange={TREND_MIN_RANGE.rr}
+            sparkColor="#ffe14a"
+          />
+          <VitalRow
+            label="Temperature"
+            status={vitals.temperature}
+            unit="°C"
+            borderless
+            valueColor="#86efac"
+            barPercent={SHOW_TEMPERATURE && typeof vitals.temperature.value === 'number'
+              ? ((vitals.temperature.value - 35) / 3) * 100
+              : undefined}
+          />
+        </div>
 
         <VitalRow
           label="SpO2"
           status={vitals.spo2}
           unit="%"
+          valueColor="#22e7ff"
+          verticalBar
           trendValues={vitalsTrend.spo2}
           trendMinRange={TREND_MIN_RANGE.spo2}
-          sparkColor="#5eead4"
+          sparkColor="#22e7ff"
           barPercent={spo2Percent}
         />
 
@@ -169,19 +238,25 @@ const DesktopLeftSidebar: React.FC<DesktopLeftSidebarProps> = ({ vitalsTrend }) 
           'py-3 border-b border-slate-800/60 transition-opacity duration-300',
           dimmed && 'opacity-50'
         )}>
-          <div className="mb-1.5 text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500">
+          <div
+            className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.2em]"
+            style={{ color: '#fbbf24' }}
+          >
             BP Trend
           </div>
           <div className="flex items-center gap-2">
-            <span className={cn(
-              'text-2xl font-light tabular-nums leading-none',
-              bpDash ? 'text-slate-600' : dimmed ? 'text-slate-400' : 'text-white'
-            )}>
+            <span
+              className={cn(
+                'text-3xl font-semibold tabular-nums leading-none tracking-tight',
+                bpDash ? 'text-slate-600' : dimmed ? 'text-slate-400' : ''
+              )}
+              style={!bpDash && !dimmed ? { color: '#fbbf24' } : undefined}
+            >
               {bpDash ? '--' : bpValue}
             </span>
             {!bpDash && (
               <>
-                <span className="text-xs text-slate-500">mmHg</span>
+                <span className="text-xs" style={{ color: '#fbbf24' }}>mmHg</span>
                 {vitals.bloodPressure.trend !== 'stable' && (
                   <TrendIcon trend={vitals.bloodPressure.trend} size={22} />
                 )}
@@ -189,26 +264,6 @@ const DesktopLeftSidebar: React.FC<DesktopLeftSidebarProps> = ({ vitalsTrend }) 
             )}
           </div>
         </div>
-
-        <VitalRow
-          label="Respiration"
-          status={vitals.respirationRate}
-          unit="bpm"
-          trendValues={vitalsTrend.rr}
-          trendMinRange={TREND_MIN_RANGE.rr}
-          sparkColor="#5eead4"
-        />
-
-        {SHOW_TEMPERATURE && (
-          <VitalRow
-            label="Temperature"
-            status={vitals.temperature}
-            unit="°C"
-            barPercent={typeof vitals.temperature.value === 'number'
-              ? ((vitals.temperature.value - 35) / 3) * 100
-              : 0}
-          />
-        )}
 
         {(SHOW_ACTIVITY_SELECTOR || SHOW_STEPS) && (
           <div className={cn('py-3 transition-opacity duration-300', dimmed && 'opacity-50')}>

@@ -27,7 +27,7 @@ import { stopMockPatchSignal } from '../../lib/mockPatchSignal';
 /**
  * DesktopApp Component.
  * Areteus "The Patch" desktop dashboard with two layouts:
- * - Normal (clinical): vitals | multi-lead ECG | AI clinical
+ * - Normal (clinical): multi-lead ECG | vitals | AI clinical
  * - Fitness: training metrics | ECG+zones | recovery / AI coach
  * AI Coach opens as a resizable right column (not an overlay).
  */
@@ -50,8 +50,8 @@ export default function DesktopApp() {
     </>
   ) : (
     <>
-      <DesktopLeftSidebar vitalsTrend={vitalsTrend} />
       <DesktopCentralArea waveforms={waveforms} bufferedSeconds={bufferedSeconds} />
+      <DesktopLeftSidebar vitalsTrend={vitalsTrend} />
       <DesktopRightSidebar vitalsTrend={vitalsTrend} insights={insights} />
     </>
   );

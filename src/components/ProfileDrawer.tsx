@@ -218,7 +218,7 @@ const ProfileDrawer: React.FC<ProfileDrawerProps> = ({ open, onClose }) => {
 
   // ── Input shared styles ─────────────────────────────────────────────────────
   const inputCls =
-    'w-full bg-slate-900/80 border border-slate-700/80 text-[#F5F5F5] text-[13px] rounded-2xl pl-10 pr-4 py-2.5 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/25 transition-all placeholder:text-[#6B7280] disabled:opacity-50 font-mono leading-[1.45]';
+    'w-full bg-[#12121a] border border-slate-700/80 text-[#F5F5F5] text-[13px] rounded-2xl pl-10 pr-4 py-2.5 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/25 transition-all placeholder:text-[#6B7280] disabled:opacity-50 font-mono leading-[1.45]';
   const saveBtnCls =
     'w-full mt-3 bg-teal-500 hover:bg-teal-400 active:bg-teal-600 text-slate-950 text-[10px] font-bold py-2.5 rounded-xl transition-all disabled:opacity-40 disabled:cursor-not-allowed uppercase tracking-widest';
 
@@ -252,7 +252,7 @@ const ProfileDrawer: React.FC<ProfileDrawerProps> = ({ open, onClose }) => {
             animate={drawerMotion.animate}
             exit={drawerMotion.exit}
             transition={drawerMotion.transition}
-            className="fixed right-0 top-0 h-full w-full max-w-[28rem] sm:max-w-[32rem] z-[70] flex flex-col bg-slate-950/95 backdrop-blur-2xl shadow-2xl border-l border-slate-800/80 pt-[env(safe-area-inset-top,0px)]"
+            className="fixed right-0 top-0 h-full w-full max-w-[28rem] sm:max-w-[32rem] z-[70] flex flex-col bg-[#0a0a0f] shadow-2xl border-l border-slate-800/80 pt-[env(safe-area-inset-top,0px)]"
           >
             {/* Header — same family as AI Coach */}
             <div className="flex items-center justify-between px-5 pt-6 pb-4 border-b border-slate-800/80 flex-shrink-0 gap-3">
@@ -295,14 +295,14 @@ const ProfileDrawer: React.FC<ProfileDrawerProps> = ({ open, onClose }) => {
               {rows.map(({ key, label, icon: Icon, value }) => (
                 <div
                   key={key}
-                  className="rounded-2xl border border-slate-700/60 bg-slate-800/40 overflow-hidden"
+                  className="rounded-2xl border border-white/10 bg-[#12121a] overflow-hidden"
                 >
                   <button
                     type="button"
                     onClick={() => toggle(key)}
-                    className="flex items-center gap-3 w-full px-3.5 py-3 hover:bg-slate-800/60 transition-colors group"
+                    className="flex items-center gap-3 w-full px-3.5 py-3 hover:bg-white/[0.04] transition-colors group"
                   >
-                    <div className="w-8 h-8 flex items-center justify-center rounded-xl bg-slate-900/60 text-[#A0A0A8] border border-slate-700/50 group-hover:text-teal-400 transition-colors flex-shrink-0">
+                    <div className="w-8 h-8 flex items-center justify-center rounded-xl bg-[#0a0a0f] text-[#A0A0A8] border border-white/10 group-hover:text-teal-400 transition-colors flex-shrink-0">
                       <Icon size={14} />
                     </div>
                     <div className="flex-1 text-left min-w-0">

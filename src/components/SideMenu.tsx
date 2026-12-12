@@ -68,7 +68,7 @@ const SideMenu: React.FC<SideMenuProps> = ({ onOpenAiCoach }) => {
               animate={drawerMotion.animate}
               exit={drawerMotion.exit}
               transition={drawerMotion.transition}
-              className="fixed inset-y-0 right-0 h-dvh max-h-dvh w-full max-w-[28rem] sm:max-w-[32rem] z-[70] flex flex-col overflow-hidden bg-slate-950/95 backdrop-blur-2xl shadow-2xl border-l border-slate-800/80 pt-[env(safe-area-inset-top,0px)]"
+              className="fixed inset-y-0 right-0 h-dvh max-h-dvh w-full max-w-[28rem] sm:max-w-[32rem] z-[70] flex flex-col overflow-hidden bg-[#0a0a0f] shadow-2xl border-l border-slate-800/80 pt-[env(safe-area-inset-top,0px)]"
             >
               {/* Header — same family as AI Coach */}
               <div className="flex items-center justify-between px-5 pt-4 pb-4 border-b border-slate-800/80 flex-shrink-0 gap-3">

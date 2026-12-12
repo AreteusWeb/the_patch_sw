@@ -86,7 +86,7 @@ const CoachHistorySidebar: React.FC<CoachHistorySidebarProps> = ({
   return (
     <aside
       className={cn(
-        'flex flex-col min-h-0 border-r border-slate-800/80 bg-slate-950/80',
+        'flex flex-col min-h-0 border-r border-slate-800/80 bg-[#0a0a0f]',
         className
       )}
     >

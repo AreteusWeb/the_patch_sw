@@ -46,9 +46,10 @@ import type { EventType } from '../store/useStore';
 import { auth } from '../lib/firebase';
 import { WS_URL, IS_LOCAL_MODE, SWEEP_GRAPH_ENABLED } from '../lib/appConfig';
 import { sweepFeed } from '../lib/sweepFeed';
-import { isMockPatchMac, isMockSignalRunning, setMockPacketSink, stopMockPatchSignal } from '../lib/mockPatchSignal';
+import { isMockPatchMac, isMockSignalRunning, setMockPacketSink } from '../lib/mockPatchSignal';
 import { installMockBp } from '../lib/mockVitals';
-import { applyBpReading, clearBpReading, clearMockBpOnRealPacket } from '../lib/bpReading';
+import { applyBpReading, clearMockBpOnRealPacket } from '../lib/bpReading';
+import { discardMockStoreReadings } from '../lib/discardMockSession';
 import { parseBpValues } from '../lib/parseBp';
 import { realPacketArrived } from './useMockAutoStart';
 import { SWEEP_SAMPLE_PERIOD_MS, resolvePacketStartMs } from '../lib/sweepGeometry';
@@ -908,25 +909,13 @@ export const useWebSocket = () => {
       isMockPatchMac(previousMac) &&
       !isMockPatchMac(deviceMac)
     ) {
-      stopMockPatchSignal();
-      clearBpReading();
-      const store = useStore.getState();
-      store.setHasRealData(false);
-      store.setLastRealDataAt(null);
-      store.setIsSimulatedStream(false);
-      store.setHistoryOffset(0);
-      store.updateVitals({
-        heartRate: { value: '--', trend: 'stable', severity: 'normal' },
-        spo2: { value: '--', trend: 'stable', severity: 'normal' },
-        respirationRate: { value: '--', trend: 'stable', severity: 'normal' },
-      });
+      discardMockStoreReadings();
       for (const ring of rings.current) ring.clear();
       vitalsHistoryRef.current = [];
       setWaveforms(VIEW_SIZES.map((n) => new Array(n).fill(0)));
       bufferedSecondsRef.current = 0;
       setBufferedSeconds(0);
       setVitalsTrend(EMPTY_VITALS_TREND);
-      sweepFeed.reset();
     }
 
     // New device = new sample session. WS reconnect alone does not reset.

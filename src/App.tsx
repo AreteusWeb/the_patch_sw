@@ -15,7 +15,10 @@ import DesktopApp from './components/desktop/DesktopApp';
 import DeviceSelectionScreen from './components/DeviceSelectionScreen';
 import LiveCoachPOC from './pages/LiveCoachPOC';
 import { DEV_SHOW_ANY_DEVICE } from './lib/appConfig';
+import { installMockLeaveGuard } from './lib/discardMockSession';
 import PwaUpdateBanner from './components/PwaUpdateBanner';
+
+installMockLeaveGuard();
 
 /**
  * App Component.

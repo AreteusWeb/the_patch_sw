@@ -1,5 +1,4 @@
 import React from 'react';
-import { Unplug } from 'lucide-react';
 import { cn } from '../utils/cn';
 import type { DataFreshness } from '../types';
 
@@ -51,17 +50,15 @@ const DataFreshnessBadge: React.FC<DataFreshnessBadgeProps> = ({
     );
   }
 
-  // NO_DATA
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-md border border-slate-700/60 bg-slate-900/70 text-slate-500',
-        compact ? 'px-1.5 py-0.5 text-[8px]' : 'px-2 py-0.5 text-[9px]',
+        'font-normal normal-case tracking-normal text-slate-400',
+        compact ? 'text-[11px]' : 'text-xs',
         className
       )}
     >
-      <Unplug size={compact ? 9 : 10} className="opacity-80" />
-      No Data
+      No data
     </span>
   );
 };

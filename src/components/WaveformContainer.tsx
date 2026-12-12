@@ -8,7 +8,6 @@ import { CH_RANGES } from '../hooks/useWebSocket';
 import { computeLead3 } from '../lib/computeLead3';
 import { ECG_DISPLAY_LEADS, type EcgDisplayLead } from '../lib/ecgDisplayLeads';
 import { useDataFreshness } from '../hooks/useDataFreshness';
-import DataFreshnessBadge from './DataFreshnessBadge';
 import { resolveWaveformMode, type WaveformDrawMode } from '../lib/appConfig';
 import MockDataBadge from './MockDataBadge';
 import { ECG_TRACE_COLOR, PPG_TRACE_COLOR, RESP_TRACE_COLOR, TRACE_LINE_WIDTH } from '../lib/waveformTraceStyle';
@@ -45,7 +44,7 @@ const WaveformContainer: React.FC<WaveformContainerProps> = ({ waveforms, mode }
   const setIsEcgExpanded = useStore(state => state.setIsEcgExpanded);
   const advancedEcgMode = useStore(state => state.advancedEcgMode);
   const setAdvancedEcgMode = useStore(state => state.setAdvancedEcgMode);
-  const { isLiveData, freshness, staleAgeLabel } = useDataFreshness();
+  const { isLiveData } = useDataFreshness();
   const frozen = !isLiveData;
   const sweepLive = resolveWaveformMode(mode) === 'sweep' && historyOffset === 0;
 
@@ -152,11 +151,6 @@ const WaveformContainer: React.FC<WaveformContainerProps> = ({ waveforms, mode }
                 <ChevronDown size={14} className="opacity-40" />
               </span>
             </div>
-            <DataFreshnessBadge
-              freshness={freshness}
-              staleAgeLabel={staleAgeLabel}
-              compact
-            />
           </div>
           <button
             onClick={() => setIsEcgExpanded(!isEcgExpanded)}
@@ -168,13 +162,13 @@ const WaveformContainer: React.FC<WaveformContainerProps> = ({ waveforms, mode }
         <div className="px-4 pb-1">
           <div className={cn(
             "relative bg-slate-950/40 rounded-xl overflow-hidden border border-white/5 shadow-2xl transition-all duration-300",
-            isEcgExpanded ? "h-[500px]" : "h-24"
+            isEcgExpanded ? "h-44" : "h-24"
           )}>
             <div className="absolute inset-0 opacity-[0.03] pointer-events-none"
               style={{ backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)', backgroundSize: '15px 15px' }}
             />
             <MockDataBadge />
-            {renderEcg(selectedLead, isEcgExpanded ? 500 : 96, isEcgExpanded, false)}
+            {renderEcg(selectedLead, isEcgExpanded ? 176 : 96, isEcgExpanded, false)}
           </div>
         </div>
       </div>
@@ -197,11 +191,6 @@ const WaveformContainer: React.FC<WaveformContainerProps> = ({ waveforms, mode }
           >
             ALL LEADS
           </button>
-          <DataFreshnessBadge
-            freshness={freshness}
-            staleAgeLabel={staleAgeLabel}
-            compact
-          />
         </div>
         {advancedEcgMode === 'Single' && (
           <div className="relative group ml-auto">

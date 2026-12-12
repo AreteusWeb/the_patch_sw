@@ -1,6 +1,6 @@
 import React from 'react';
 import useStore from '../store/useStore';
-import { Battery, Wifi } from 'lucide-react';
+import { Battery } from 'lucide-react';
 import { cn } from '../utils/cn';
 import { SHOW_BATTERY } from '../lib/appConfig';
 
@@ -22,9 +22,13 @@ const Footer: React.FC = () => {
 
   return (
     <div className="w-full px-4 py-2 flex justify-between items-center bg-black z-[40]">
+      <div className="flex items-center gap-1.5">
+        <span className="text-[8px] font-bold text-slate-500 uppercase tracking-[0.2em]">
+          Connection: <span className={cn("text-slate-300", connectionColor)}>{connectionStatus}</span>
+        </span>
+      </div>
       {SHOW_BATTERY && (
-        <div className="flex items-center gap-1.5">
-          <Battery size={10} className={cn("opacity-60", batteryColor)} />
+        <div className="flex items-center gap-1.5 ml-auto">
           {/* No battery data path exists yet (setBatteryLevel is never called). */}
           <span className="text-[8px] font-bold text-slate-500 uppercase tracking-[0.2em]">
             {batteryLevel != null ? (
@@ -35,14 +39,9 @@ const Footer: React.FC = () => {
               'Battery monitoring coming soon'
             )}
           </span>
+          <Battery size={10} className={cn("opacity-60", batteryColor)} />
         </div>
       )}
-      <div className="flex items-center gap-1.5 text-right ml-auto">
-        <span className="text-[8px] font-bold text-slate-500 uppercase tracking-[0.2em]">
-          Connection: <span className={cn("text-slate-300", connectionColor)}>{connectionStatus}</span>
-        </span>
-        <Wifi size={10} className={cn("opacity-60", connectionColor)} />
-      </div>
     </div>
   );
 };

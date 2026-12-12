@@ -46,9 +46,9 @@ import type { EventType } from '../store/useStore';
 import { auth } from '../lib/firebase';
 import { WS_URL, IS_LOCAL_MODE, SWEEP_GRAPH_ENABLED } from '../lib/appConfig';
 import { sweepFeed } from '../lib/sweepFeed';
-import { isMockSignalRunning, setMockPacketSink } from '../lib/mockPatchSignal';
+import { isMockPatchMac, isMockSignalRunning, setMockPacketSink, stopMockPatchSignal } from '../lib/mockPatchSignal';
 import { installMockBp } from '../lib/mockVitals';
-import { applyBpReading, clearMockBpOnRealPacket } from '../lib/bpReading';
+import { applyBpReading, clearBpReading, clearMockBpOnRealPacket } from '../lib/bpReading';
 import { parseBpValues } from '../lib/parseBp';
 import { realPacketArrived } from './useMockAutoStart';
 import { SWEEP_SAMPLE_PERIOD_MS, resolvePacketStartMs } from '../lib/sweepGeometry';
@@ -226,6 +226,11 @@ class RingBuffer {
   }
 
   get size() { return this._size; }
+
+  clear() {
+    this.ptr = 0;
+    this._size = 0;
+  }
 }
 
 // ─── Vitals Estimation Helpers ────────────────────────────────────────────────
@@ -400,6 +405,7 @@ export const useWebSocket = () => {
   const addEvent            = useStore(s => s.addEvent);
   const historyOffset       = useStore(s => s.historyOffset);
   const deviceMac           = useStore(s => s.deviceMac);
+  const prevDeviceMacRef   = useRef(deviceMac);
   const notchFilterEnabled  = useStore(s => s.notchFilterEnabled);
 
   const [waveforms, setWaveforms] = useState<number[][]>(
@@ -893,6 +899,35 @@ export const useWebSocket = () => {
         handlePacket(buildSimPacket(simTime.current, currentMode));
       }, 100);
     };
+
+    // Leaving the mock must not leave its samples as the real Patch's "last data".
+    const previousMac = prevDeviceMacRef.current;
+    prevDeviceMacRef.current = deviceMac;
+    if (
+      previousMac !== deviceMac &&
+      isMockPatchMac(previousMac) &&
+      !isMockPatchMac(deviceMac)
+    ) {
+      stopMockPatchSignal();
+      clearBpReading();
+      const store = useStore.getState();
+      store.setHasRealData(false);
+      store.setLastRealDataAt(null);
+      store.setIsSimulatedStream(false);
+      store.setHistoryOffset(0);
+      store.updateVitals({
+        heartRate: { value: '--', trend: 'stable', severity: 'normal' },
+        spo2: { value: '--', trend: 'stable', severity: 'normal' },
+        respirationRate: { value: '--', trend: 'stable', severity: 'normal' },
+      });
+      for (const ring of rings.current) ring.clear();
+      vitalsHistoryRef.current = [];
+      setWaveforms(VIEW_SIZES.map((n) => new Array(n).fill(0)));
+      bufferedSecondsRef.current = 0;
+      setBufferedSeconds(0);
+      setVitalsTrend(EMPTY_VITALS_TREND);
+      sweepFeed.reset();
+    }
 
     // New device = new sample session. WS reconnect alone does not reset.
     closeSampleSession();

@@ -33,6 +33,8 @@ export interface SweepLaneView {
   ecgDisplay?: boolean;
   /** Draw Lead II − Lead I from those two stored rings. `index` is ignored. */
   deriveLead3?: boolean;
+  /** Soft halo so a phone trace reads a little brighter. Desktop leaves this off. */
+  glow?: boolean;
 }
 
 export interface SweepViewConfig {
@@ -181,6 +183,10 @@ function paintSampleRun(
   ctx.lineWidth = lane.lineWidth && lane.lineWidth > 0 ? lane.lineWidth : TRACE_LINE_WIDTH;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
+  if (lane.glow) {
+    ctx.shadowColor = lane.color;
+    ctx.shadowBlur = 3;
+  }
 
   let pen = false;
   let prevX = 0;
@@ -223,6 +229,7 @@ function paintSampleRun(
     prevT = t;
   }
   if (pen) ctx.stroke();
+  ctx.shadowBlur = 0;
   ctx.globalAlpha = 1;
 }
 
@@ -374,6 +381,10 @@ export function paintSweepFrame(
     ctx.lineWidth = lane.lineWidth && lane.lineWidth > 0 ? lane.lineWidth : TRACE_LINE_WIDTH;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
+    if (lane.glow) {
+      ctx.shadowColor = lane.color;
+      ctx.shadowBlur = 3;
+    }
 
     let pen = false;
     let prevX = 0;
@@ -421,6 +432,7 @@ export function paintSweepFrame(
       prevT = t;
     }
     if (pen) ctx.stroke();
+    ctx.shadowBlur = 0;
     ctx.globalAlpha = 1;
   }
 

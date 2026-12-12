@@ -163,7 +163,7 @@ const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
         ctx.stroke();
       }
     } else if (gridLines) {
-      ctx.strokeStyle = '#1e293b';
+      ctx.strokeStyle = '#334155';
       ctx.lineWidth = 0.5;
       for (let i = 0; i <= 4; i++) {
         const y = (i / 4) * displayHeight;
@@ -253,9 +253,11 @@ const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
     ctx.beginPath();
     ctx.globalAlpha = 1;
     ctx.strokeStyle = color;
-    ctx.lineWidth = lineWidth;
+    ctx.lineWidth = lineWidth + 0.45;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 3;
 
     if (usePaper) {
       // Paper-speed mapping: each sample advances a fixed mm distance.
@@ -283,6 +285,7 @@ const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
       }
     }
     ctx.stroke();
+    ctx.shadowBlur = 0;
     ctx.globalAlpha = 1;
 
     if (label) {

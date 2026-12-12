@@ -71,7 +71,7 @@ const VitalCard: React.FC<{
   label: string;
   status: VitalStatus;
   color?: string;
-  size?: 'sm' | 'normal' | 'xl';
+  size?: 'sm' | 'normal' | 'lg' | 'xl';
   showUnit?: boolean;
   frozen?: boolean;
   disconnected?: boolean;
@@ -141,7 +141,6 @@ const VitalCard: React.FC<{
       <div className="flex items-center gap-1">
         <div className={cn(
           "flex items-baseline transition-opacity duration-300 relative",
-          frozen && "opacity-70"
         )}>
 
           {/* Upper-left triangle */}
@@ -187,11 +186,11 @@ const VitalCard: React.FC<{
 
           {/* Number — grey when STALE/DEMO; teal only while scrubbing live history */}
           <span className={cn(
-            "font-light tracking-tight transition-colors duration-300",
-            isXL ? 'text-7xl' : size === 'normal' ? 'text-4xl' : 'text-2xl',
-            showDash ? "text-slate-600"
-              : disconnected ? "text-slate-400"
-              : frozen ? "text-teal-300"
+            "font-medium tracking-tight transition-colors duration-300",
+            isXL ? 'text-7xl' : size === 'lg' ? 'text-5xl' : size === 'normal' ? 'text-4xl' : 'text-2xl',
+            showDash ? "text-slate-500"
+              : disconnected ? "text-slate-100"
+              : frozen ? "text-teal-200"
               : color
           )}>
             {showDash ? '--' : status.value}
@@ -200,10 +199,10 @@ const VitalCard: React.FC<{
           {/* Unit — only visible when there is data */}
           {showUnit && status.unit && !showDash && (
             <span className={cn(
-              "font-light transition-all duration-300 ml-1",
+              "font-medium transition-all duration-300 ml-1",
               isXL ? 'text-2xl' : size === 'normal' ? 'text-lg' : 'text-xs',
-              disconnected ? "text-slate-500"
-                : frozen ? "text-teal-500/70"
+              disconnected ? "text-slate-300"
+                : frozen ? "text-teal-300"
                 : color
             )}>{status.unit}</span>
           )}
@@ -216,8 +215,8 @@ const VitalCard: React.FC<{
             severity={status.severity}
             color={color}
             size={prominentTrend
-              ? (isXL ? 48 : size === 'normal' ? 32 : 22)
-              : (isXL ? 36 : size === 'normal' ? 24 : 18)}
+              ? (isXL ? 48 : size === 'lg' ? 28 : size === 'normal' ? 32 : 22)
+              : (isXL ? 36 : size === 'lg' ? 26 : size === 'normal' ? 24 : 18)}
             prominent={prominentTrend}
           />
         )}
@@ -259,7 +258,7 @@ const VitalsDisplay: React.FC<VitalsDisplayProps> = ({ compact }) => {
   const jumpToEvent   = useStore(state => state.jumpToEvent);
   const events        = useStore(state => state.events);
   const viewMode      = useStore(state => state.viewMode);
-  const { freshness, isLiveData, dimmed, staleAgeLabel } = useDataFreshness();
+  const { freshness, isLiveData, staleAgeLabel } = useDataFreshness();
   const isAdvanced    = viewMode === 'Advanced';
 
   // Scrubbing updates vitals from history / re-estimation in useWebSocket —
@@ -292,7 +291,6 @@ const VitalsDisplay: React.FC<VitalsDisplayProps> = ({ compact }) => {
       // Extra top pad so SpO2/BP alert chips (-top-4/-top-5) clear the fixed header.
       "relative flex flex-col items-center gap-1 flex-shrink-0 transition-all duration-300",
       compact ? "pt-7 pb-1" : "pt-7 pb-4",
-      dimmed && "opacity-50"
     )}>
 
       {(isPastScrub || !isLiveData) && (
@@ -345,7 +343,7 @@ const VitalsDisplay: React.FC<VitalsDisplayProps> = ({ compact }) => {
         <VitalCard
           label="BPM"
           status={displayVitals.heartRate}
-          size={compact ? 'normal' : 'xl'}
+          size={compact ? 'lg' : 'xl'}
           showUnit={false}
           frozen={isPastScrub}
           disconnected={!isLiveData}

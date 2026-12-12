@@ -16,7 +16,6 @@ import { desktopChannelsForLeadView } from './desktopWaveformChannels';
 import DesktopLeadModeControl from './DesktopLeadModeControl';
 import { cn } from '../../utils/cn';
 import { useDataFreshness } from '../../hooks/useDataFreshness';
-import DataFreshnessBadge from '../DataFreshnessBadge';
 import MockSignalButton from '../MockSignalButton';
 import PatchNoDataHint from '../PatchNoDataHint';
 import MockDataBadge from '../MockDataBadge';
@@ -56,7 +55,7 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
   const paperGrid = ecgGridEnabled ? 'clinical' : 'off';
   const isLive = historyOffset === 0;
   const showSweep = resolveWaveformMode(mode) === 'sweep' && isLive;
-  const { freshness, staleAgeLabel, isLiveData } = useDataFreshness();
+  const { isLiveData } = useDataFreshness();
   const lastRealDataAt = useStore(s => s.lastRealDataAt);
 
   // Span of data actually in the buffer (was a fixed 105-minute window).
@@ -91,11 +90,6 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
           <div className="flex items-center justify-between gap-3 mb-2 flex-wrap flex-shrink-0">
             <div className="flex items-center gap-3">
               <DesktopLeadModeControl />
-              <DataFreshnessBadge
-                freshness={freshness}
-                staleAgeLabel={staleAgeLabel}
-                compact
-              />
             </div>
             {SHOW_ECG_CONTROLS && <EcgPaperControls />}
           </div>

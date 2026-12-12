@@ -72,6 +72,7 @@ const SweepChart: React.FC<SweepChartProps> = React.memo(function SweepChart({
     lineWidth,
     ecgDisplay,
     deriveLead3,
+    glow: true,
   });
   const lanesRef = useRef<SweepLaneView[]>([laneRef.current]);
   const cfgRef = useRef<SweepViewConfig>({
@@ -96,6 +97,7 @@ const SweepChart: React.FC<SweepChartProps> = React.memo(function SweepChart({
   lane.lineWidth = lineWidth;
   lane.ecgDisplay = ecgDisplay;
   lane.deriveLead3 = deriveLead3;
+  lane.glow = true;
 
   const cfg = cfgRef.current;
   cfg.windowMs = clampSweepWindowMs(windowMs);

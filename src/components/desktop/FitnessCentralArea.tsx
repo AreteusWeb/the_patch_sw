@@ -12,7 +12,6 @@ import { zoneColorForLabel } from '../../lib/sessionSummary';
 import { useFitnessSessionElapsed } from '../../hooks/useFitnessSessionElapsed';
 import { cn } from '../../utils/cn';
 import { useDataFreshness } from '../../hooks/useDataFreshness';
-import DataFreshnessBadge from '../DataFreshnessBadge';
 import MockSignalButton from '../MockSignalButton';
 import PatchNoDataHint from '../PatchNoDataHint';
 import MockDataBadge from '../MockDataBadge';
@@ -43,7 +42,7 @@ const FitnessCentralArea: React.FC<FitnessCentralAreaProps> = ({ waveforms, mode
 
   const isLive = historyOffset === 0;
   const showSweep = resolveWaveformMode(mode) === 'sweep' && isLive;
-  const { freshness, dimmed, isLiveData, staleAgeLabel } = useDataFreshness();
+  const { freshness, dimmed, isLiveData } = useDataFreshness();
   const hr = vitals.heartRate.value;
   const zone = getHrZone(hr);
   const fitnessSessionStatus = useStore(s => s.fitnessSessionStatus);
@@ -84,11 +83,6 @@ const FitnessCentralArea: React.FC<FitnessCentralAreaProps> = ({ waveforms, mode
             <div className="flex items-center gap-3">
               <DesktopLeadModeControl />
               <div className="flex items-center gap-3 text-[10px]">
-                <DataFreshnessBadge
-                  freshness={freshness}
-                  staleAgeLabel={staleAgeLabel}
-                  compact
-                />
                 <span
                   style={{ color: zoneAccent }}
                   className="font-semibold uppercase tracking-wider"

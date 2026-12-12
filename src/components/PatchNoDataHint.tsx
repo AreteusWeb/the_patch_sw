@@ -29,7 +29,7 @@ export default function PatchNoDataHint() {
         onClick={openDemo}
         className="h-7 px-2.5 rounded-lg border border-teal-500/40 bg-teal-500/15 text-[10px] font-bold uppercase tracking-wider text-teal-300 hover:text-teal-200"
       >
-        Try the demo
+        Try mock
       </button>
     </div>
   );

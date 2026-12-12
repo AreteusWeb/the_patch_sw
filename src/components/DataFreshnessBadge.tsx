@@ -31,7 +31,7 @@ const DataFreshnessBadge: React.FC<DataFreshnessBadgeProps> = ({
           className
         )}
       >
-        mock data
+        Mock Data
       </span>
     );
   }

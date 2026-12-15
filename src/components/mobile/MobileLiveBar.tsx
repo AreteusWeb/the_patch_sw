@@ -85,6 +85,7 @@ const MobileLiveBar: React.FC<MobileLiveBarProps> = ({ bufferedSeconds }) => {
         <button
           type="button"
           onClick={() => setHistoryOffset(0)}
+          title={isLive ? 'Showing now' : 'Back to live'}
           className={cn(
             'px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex-shrink-0',
             isLive
@@ -92,7 +93,7 @@ const MobileLiveBar: React.FC<MobileLiveBarProps> = ({ bufferedSeconds }) => {
               : 'bg-black text-slate-400 border border-slate-800 hover:text-white'
           )}
         >
-          Live
+          {isLive ? 'Live' : 'Back'}
         </button>
       </div>
     </div>

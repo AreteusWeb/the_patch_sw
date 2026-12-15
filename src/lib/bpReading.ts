@@ -15,9 +15,31 @@ const STALE_MS = 5_000;
 
 type Source = 'mock' | 'device';
 
-let history: { sys: number; dia: number }[] = [];
+export type BpSample = { sys: number; dia: number };
+
+let history: BpSample[] = [];
 let source: Source | null = null;
 let staleTimer: number | null = null;
+const historyListeners = new Set<(rows: readonly BpSample[]) => void>();
+
+function publishHistory(): void {
+  const snapshot = history.slice();
+  historyListeners.forEach((listener) => listener(snapshot));
+}
+
+/** Current series. The desktop strip reads this while it paints. */
+export function getBpHistory(): readonly BpSample[] {
+  return history;
+}
+
+/** Live SYS/DIA series for the BP Trend graph. Not stored in Zustand. */
+export function subscribeBpHistory(listener: (rows: readonly BpSample[]) => void): () => void {
+  historyListeners.add(listener);
+  listener(history.slice());
+  return () => {
+    historyListeners.delete(listener);
+  };
+}
 
 function averageSys(rows: { sys: number }[]): number {
   let sum = 0;
@@ -85,6 +107,7 @@ export function clearBpReading(): void {
       severity: 'normal',
     },
   });
+  publishHistory();
 }
 
 /**
@@ -113,4 +136,5 @@ export function applyBpReading(sys: number, dia: number, simulated: boolean): vo
     },
   });
   armStaleTimer();
+  publishHistory();
 }

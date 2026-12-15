@@ -7,7 +7,8 @@ import { subscribeMockSignal, isMockSignalRunning } from './mockPatchSignal';
 import { applyBpReading, holdBpReading } from './bpReading';
 import { parseBpValues } from './parseBp';
 
-const PHASE_SECONDS = 60;
+/** Short enough that a glance shows the line moving, with a brief hold between slopes. */
+const PHASE_SECONDS = 24;
 const RAMP_SECONDS = 8;
 
 const BP_PHASES = [

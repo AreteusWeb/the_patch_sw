@@ -11,6 +11,8 @@ import {
 import type { DesktopWaveformChannel } from './desktopWaveformChannels';
 import { computeLead3 } from '../../lib/computeLead3';
 import { TRACE_LINE_WIDTH, ecgDisplayHalf } from '../../lib/waveformTraceStyle';
+import { paintBpTrendLane } from '../../lib/paintBpTrendLane';
+import { subscribeBpHistory } from '../../lib/bpReading';
 
 interface MultiChannelWaveformCanvasProps {
   waveforms: number[][];
@@ -161,6 +163,9 @@ const MultiChannelWaveformCanvas: React.FC<MultiChannelWaveformCanvasProps> = ({
   const wrapRef = useRef<HTMLDivElement>(null);
   const usePaper = paperGrid !== 'off';
   const [layoutHeight, setLayoutHeight] = useState<number | null>(null);
+  const [bpTick, setBpTick] = useState(0);
+
+  useEffect(() => subscribeBpHistory(() => setBpTick((n) => n + 1)), []);
 
   const ecgLaneCount = channels.filter(ch => ch.ecgScale).length;
   const nonEcgLaneCount = channels.length - ecgLaneCount;
@@ -242,6 +247,31 @@ const MultiChannelWaveformCanvas: React.FC<MultiChannelWaveformCanvasProps> = ({
       ctx.textBaseline = 'middle';
       ctx.fillText(ch.label, 6, midY);
 
+      if (ch.bpTrend) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(traceLeft, traceTop, traceWidth, drawableH);
+        ctx.clip();
+        paintBpTrendLane(
+          ctx,
+          traceLeft,
+          traceWidth,
+          traceTop,
+          drawableH,
+          ch.color,
+          ch.lineWidth && ch.lineWidth > 0 ? ch.lineWidth : TRACE_LINE_WIDTH,
+        );
+        ctx.restore();
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+        ctx.lineWidth = 0.5;
+        ctx.beginPath();
+        ctx.moveTo(traceLeft, midY);
+        ctx.lineTo(displayWidth - 2, midY);
+        ctx.stroke();
+        return;
+      }
+
       const data = series[laneIdx];
       if (data.length < 2) return;
 
@@ -307,7 +337,7 @@ const MultiChannelWaveformCanvas: React.FC<MultiChannelWaveformCanvasProps> = ({
     }
   }, [
     waveforms, channels, height, fill, minHeight, labelWidth, paperGrid, paperSpeed, gain, usePaper,
-    frozen, resolveDisplayHeight,
+    frozen, resolveDisplayHeight, bpTick,
   ]);
 
   useLayoutEffect(() => {

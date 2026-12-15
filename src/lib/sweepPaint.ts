@@ -6,6 +6,7 @@
 import { computeLead3 } from './computeLead3';
 import type { SweepBuffer, SweepChannel } from './sweepFeed';
 import { TRACE_LINE_WIDTH, ecgDisplayHalf } from './waveformTraceStyle';
+import { paintBpTrendLane } from './paintBpTrendLane';
 import {
   SWEEP_GAP_BREAK_MS,
   SWEEP_GAP_FRACTION,
@@ -35,6 +36,8 @@ export interface SweepLaneView {
   deriveLead3?: boolean;
   /** Soft halo so a phone trace reads a little brighter. Desktop leaves this off. */
   glow?: boolean;
+  /** SYS/DIA trend lane. Not read from the sweep buffer. */
+  bpTrend?: boolean;
 }
 
 export interface SweepViewConfig {
@@ -326,6 +329,24 @@ export function paintSweepFrame(
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillText(lane.label, 6, midY);
+    }
+
+    if (lane.bpTrend) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(traceLeft, drawTop, traceWidth, drawableH);
+      ctx.clip();
+      paintBpTrendLane(
+        ctx,
+        traceLeft,
+        traceWidth,
+        drawTop,
+        drawableH,
+        lane.color,
+        lane.lineWidth && lane.lineWidth > 0 ? lane.lineWidth : TRACE_LINE_WIDTH,
+      );
+      ctx.restore();
+      continue;
     }
 
     if (lane.deriveLead3) {

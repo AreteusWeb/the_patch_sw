@@ -77,36 +77,17 @@ const DesktopRightSidebar: React.FC<DesktopRightSidebarProps> = ({
   return (
     <aside className="hidden min-[1280px]:block w-56 flex-shrink-0 border-l border-slate-800/80 bg-slate-950/40 overflow-y-auto scrollbar-hide">
       <SidebarPanelHeader
-        title="AI Insights"
+        title="Alerts"
         freshness={freshness}
         staleAgeLabel={staleAgeLabel}
       />
 
       <div className="px-4 pb-4 flex flex-col">
-        <ul className={cn(
-          'flex flex-col gap-2 pb-3 mb-1 border-b border-slate-800/60 transition-opacity duration-300',
-          dimmed && 'opacity-50'
-        )}>
-          {aiInsights.map((insight) => (
-            <li
-              key={insight}
-              className="flex items-start gap-2 text-[11px] text-slate-300 leading-snug"
-            >
-              <span className="text-teal-500 mt-0.5 flex-shrink-0">•</span>
-              {insight}
-            </li>
-          ))}
-        </ul>
-
-        <div className="py-3 border-b border-slate-800/60">
-          <h3 className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
-            Active Alerts
-          </h3>
+        <div className="pb-3 mb-1 border-b border-slate-800/60">
           {activeAlerts.length === 0 ? (
             <p className="text-[11px] text-slate-600 italic">None currently</p>
           ) : (
-            /* Fixed height ≈ 3 alert rows; scroll for the rest (same as mobile) */
-            <div className="flex flex-col gap-2 h-[168px] overflow-y-auto overscroll-contain scrollbar-hide">
+            <div className="flex flex-col gap-2 max-h-[168px] overflow-y-auto overscroll-contain scrollbar-hide">
               {activeAlerts.map((alert) => (
                 <div
                   key={alert.id}
@@ -135,6 +116,26 @@ const DesktopRightSidebar: React.FC<DesktopRightSidebarProps> = ({
               ))}
             </div>
           )}
+        </div>
+
+        <div className={cn(
+          'py-2 border-b border-slate-800/60 transition-opacity duration-300',
+          dimmed && 'opacity-50'
+        )}>
+          <h3 className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1.5">
+            AI Insights
+          </h3>
+          <ul className="flex flex-col gap-1 max-h-16 overflow-y-auto scrollbar-hide">
+            {aiInsights.map((insight) => (
+              <li
+                key={insight}
+                className="flex items-start gap-2 text-[10px] text-slate-400 leading-snug"
+              >
+                <span className="text-teal-500/80 mt-0.5 flex-shrink-0">•</span>
+                {insight}
+              </li>
+            ))}
+          </ul>
         </div>
 
         <div className={cn('pt-1 transition-opacity duration-300', dimmed && 'opacity-50')}>

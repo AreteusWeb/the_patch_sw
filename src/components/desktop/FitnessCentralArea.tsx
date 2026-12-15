@@ -281,6 +281,7 @@ const FitnessCentralArea: React.FC<FitnessCentralAreaProps> = ({ waveforms, mode
 
           <button
             onClick={() => setHistoryOffset(0)}
+            title={isLive ? 'Showing now' : 'Back to live'}
             className={cn(
               'px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all',
               isLive
@@ -288,7 +289,7 @@ const FitnessCentralArea: React.FC<FitnessCentralAreaProps> = ({ waveforms, mode
                 : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-white'
             )}
           >
-            Live
+            {isLive ? 'Live' : 'Back'}
           </button>
         </div>
       </div>

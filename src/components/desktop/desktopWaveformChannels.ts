@@ -1,6 +1,6 @@
 import { CH_RANGES } from '../../hooks/useWebSocket';
 import { ECG_DISPLAY_LEADS } from '../../lib/ecgDisplayLeads';
-import { ECG_TRACE_COLOR, PPG_TRACE_COLOR, RESP_TRACE_COLOR, TRACE_LINE_WIDTH } from '../../lib/waveformTraceStyle';
+import { BP_TRACE_COLOR, ECG_TRACE_COLOR, PPG_TRACE_COLOR, RESP_TRACE_COLOR, TRACE_LINE_WIDTH } from '../../lib/waveformTraceStyle';
 
 export interface DesktopWaveformChannel {
   label: string;
@@ -16,9 +16,11 @@ export interface DesktopWaveformChannel {
   lineWidth?: number;
   /** Lead III = Lead II − Lead I, computed while drawing. */
   deriveLead3?: boolean;
+  /** SYS/DIA series, not a waveform slot. `index` is ignored. */
+  bpTrend?: boolean;
 }
 
-/** All live display channels on one compact strip (9 ECG + PPG + Resp). */
+/** All live display channels on one compact strip (9 ECG + PPG + Resp + BP). */
 export const DESKTOP_WAVEFORM_CHANNELS: DesktopWaveformChannel[] = [
   ...ECG_DISPLAY_LEADS.map((lead) => {
     const rangeSlot = lead.slot ?? 0;
@@ -50,6 +52,15 @@ export const DESKTOP_WAVEFORM_CHANNELS: DesktopWaveformChannel[] = [
     max: CH_RANGES[8][1],
     lineWidth: TRACE_LINE_WIDTH,
   },
+  {
+    label: 'BP Trend',
+    index: -1,
+    color: BP_TRACE_COLOR,
+    min: 50,
+    max: 180,
+    lineWidth: TRACE_LINE_WIDTH,
+    bpTrend: true,
+  },
 ];
 
 /** ECG rows only, in the same order as the all-leads strip. */
@@ -58,7 +69,8 @@ export function desktopEcgChannels(): DesktopWaveformChannel[] {
 }
 
 /**
- * All-leads keeps the full strip. Single-lead keeps only the chosen ECG row.
+ * All-leads keeps the full strip. Single-lead keeps the chosen ECG row
+ * plus every non-ECG trace (SpO2, respiration, BP Trend).
  */
 export function desktopChannelsForLeadView(
   mode: 'Single' | 'All',
@@ -67,5 +79,6 @@ export function desktopChannelsForLeadView(
   if (mode !== 'Single') return DESKTOP_WAVEFORM_CHANNELS;
   const ecg = desktopEcgChannels();
   const lead = ecg[selectedLeadIndex] ?? ecg[0];
-  return lead ? [lead] : DESKTOP_WAVEFORM_CHANNELS;
+  const other = DESKTOP_WAVEFORM_CHANNELS.filter((ch) => !ch.ecgScale);
+  return lead ? [lead, ...other] : DESKTOP_WAVEFORM_CHANNELS;
 }

@@ -3,7 +3,10 @@ import useStore from '../../store/useStore';
 import { cn } from '../../utils/cn';
 import { desktopEcgChannels } from './desktopWaveformChannels';
 
-/** Green segmented switch in the waveform title row. */
+const segmentClass =
+  'h-full px-2.5 xl:px-3.5 rounded-md text-[10px] xl:text-[11px] font-bold uppercase tracking-wider transition-colors';
+
+/** View switch for the waveform strip. All on the left, Single beside the lead picker. */
 export default function DesktopLeadModeControl() {
   const mode = useStore((s) => s.advancedEcgMode);
   const setMode = useStore((s) => s.setAdvancedEcgMode);
@@ -14,41 +17,39 @@ export default function DesktopLeadModeControl() {
   const single = mode === 'Single';
 
   return (
-    <div className="flex items-center gap-3">
-      <div
-        className="flex-shrink-0 flex items-center h-9 xl:h-10 p-0.5 rounded-lg border border-slate-800 bg-slate-900/60"
-        role="group"
-        aria-label="Lead view"
+    <div
+      className="flex-shrink-0 flex items-center h-9 xl:h-10 p-0.5 rounded-lg border border-slate-800 bg-slate-900/60"
+      role="group"
+      aria-label="Lead view"
+    >
+      <button
+        type="button"
+        onClick={() => setMode('All')}
+        aria-pressed={!single}
+        className={cn(
+          segmentClass,
+          !single
+            ? 'bg-slate-700 text-white'
+            : 'text-slate-500 hover:text-slate-200'
+        )}
       >
-        <button
-          type="button"
-          onClick={() => setMode('Single')}
-          aria-pressed={single}
-          className={cn(
-            'h-full px-2.5 xl:px-3.5 rounded-md text-[10px] xl:text-[11px] font-bold uppercase tracking-wider transition-colors',
-            single
-              ? 'bg-teal-500/15 text-teal-300 border border-teal-500/40'
-              : 'border border-transparent text-slate-500 hover:text-slate-200'
-          )}
-        >
-          Single Lead
-        </button>
-        <button
-          type="button"
-          onClick={() => setMode('All')}
-          aria-pressed={!single}
-          className={cn(
-            'h-full px-2.5 xl:px-3.5 rounded-md text-[10px] xl:text-[11px] font-bold uppercase tracking-wider transition-colors',
-            !single
-              ? 'bg-teal-500/15 text-teal-300 border border-teal-500/40'
-              : 'border border-transparent text-slate-500 hover:text-slate-200'
-          )}
-        >
-          All Leads
-        </button>
-      </div>
+        All
+      </button>
+      <button
+        type="button"
+        onClick={() => setMode('Single')}
+        aria-pressed={single}
+        className={cn(
+          segmentClass,
+          single
+            ? 'bg-slate-700 text-white'
+            : 'text-slate-500 hover:text-slate-200'
+        )}
+      >
+        Single
+      </button>
       {single && (
-        <div className="relative">
+        <div className="relative h-full flex items-center pl-1.5 pr-2 ml-0.5 border-l border-slate-700/80">
           <select
             value={leadIndex}
             onChange={(e) => setSelectedLeadIndex(Number(e.target.value))}
@@ -61,9 +62,9 @@ export default function DesktopLeadModeControl() {
               </option>
             ))}
           </select>
-          <span className="text-[10px] font-bold text-slate-300 flex items-center gap-1 uppercase tracking-widest pointer-events-none">
+          <span className="text-[10px] xl:text-[11px] font-bold text-slate-200 flex items-center gap-1 uppercase tracking-wider pointer-events-none">
             {leads[leadIndex]?.label ?? 'Lead I'}
-            <ChevronDown size={12} className="opacity-40" />
+            <ChevronDown size={12} className="opacity-50" />
           </span>
         </div>
       )}

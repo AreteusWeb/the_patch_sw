@@ -6,6 +6,9 @@
 export const ECG_TRACE_COLOR = '#22ff88';
 export const PPG_TRACE_COLOR = '#22e7ff';
 export const RESP_TRACE_COLOR = '#ffe14a';
+/** Systolic. Diastolic is drawn in the same lane, a step lighter. */
+export const BP_TRACE_COLOR = '#fbbf24';
+export const BP_DIA_TRACE_COLOR = '#fcd34d';
 
 /** About 1.75 CSS px after the canvas device-pixel transform. */
 export const TRACE_LINE_WIDTH = 1.75;

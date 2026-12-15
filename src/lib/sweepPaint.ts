@@ -332,20 +332,23 @@ export function paintSweepFrame(
     }
 
     if (lane.bpTrend) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(traceLeft, drawTop, traceWidth, drawableH);
-      ctx.clip();
-      paintBpTrendLane(
-        ctx,
-        traceLeft,
-        traceWidth,
-        drawTop,
-        drawableH,
-        lane.color,
-        lane.lineWidth && lane.lineWidth > 0 ? lane.lineWidth : TRACE_LINE_WIDTH,
-      );
-      ctx.restore();
+      if (cursorTime != null) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(traceLeft, drawTop, traceWidth, drawableH);
+        ctx.clip();
+        paintBpTrendLane(
+          ctx,
+          traceLeft,
+          traceWidth,
+          drawTop,
+          drawableH,
+          lane.color,
+          lane.lineWidth && lane.lineWidth > 0 ? lane.lineWidth : TRACE_LINE_WIDTH,
+          { cursorTime, windowMs, gapPx, cursorX },
+        );
+        ctx.restore();
+      }
       continue;
     }
 

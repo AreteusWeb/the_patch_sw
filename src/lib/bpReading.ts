@@ -5,6 +5,7 @@
 import useStore from '../store/useStore';
 import { isMockSignalRunning } from './mockPatchSignal';
 import { parseBpValues } from './parseBp';
+import { sweepFeed } from './sweepFeed';
 
 const HISTORY_MAX = 60;
 /** Samples in each half of the comparison. Trend needs both halves. */
@@ -15,7 +16,7 @@ const STALE_MS = 5_000;
 
 type Source = 'mock' | 'device';
 
-export type BpSample = { sys: number; dia: number };
+export type BpSample = { sys: number; dia: number; at: number };
 
 let history: BpSample[] = [];
 let source: Source | null = null;
@@ -122,7 +123,11 @@ export function applyBpReading(sys: number, dia: number, simulated: boolean): vo
   const next: Source = simulated ? 'mock' : 'device';
   if (source !== next) history = [];
   source = next;
-  history.push(parsed);
+  const clock = sweepFeed.lastSampleTimeMs;
+  history.push({
+    ...parsed,
+    at: clock != null && Number.isFinite(clock) ? clock : Date.now(),
+  });
   if (history.length > HISTORY_MAX) {
     history.splice(0, history.length - HISTORY_MAX);
   }

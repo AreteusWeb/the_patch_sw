@@ -12,6 +12,7 @@ import { resolveWaveformMode, type WaveformDrawMode } from '../lib/appConfig';
 import MockDataBadge from './MockDataBadge';
 import { ECG_TRACE_COLOR, PPG_TRACE_COLOR, RESP_TRACE_COLOR, TRACE_LINE_WIDTH } from '../lib/waveformTraceStyle';
 import BpTrendGraph from './BpTrendGraph';
+import MotionGraph from './MotionGraph';
 
 // CHANGE: fixed indices for Resp/PPG, matching useWebSocket.ts's 11-slot
 // layout (0-7 ECG leads, 8 Resp, 9 PPG, 10 Temp-reserved). Named constants
@@ -172,9 +173,14 @@ const WaveformContainer: React.FC<WaveformContainerProps> = ({ waveforms, mode }
             {renderEcg(selectedLead, isEcgExpanded ? 176 : 96, isEcgExpanded, false)}
           </div>
         </div>
-        <div className="px-4 pb-2">
+        <div className="px-4 pb-1">
           <div className="relative h-16 overflow-hidden rounded-xl border border-white/5 bg-slate-950/40">
             <BpTrendGraph compact />
+          </div>
+        </div>
+        <div className="px-4 pb-2">
+          <div className="relative h-16 overflow-hidden rounded-xl border border-white/5 bg-slate-950/40">
+            <MotionGraph compact sweep={sweepLive} />
           </div>
         </div>
       </div>
@@ -253,6 +259,10 @@ const WaveformContainer: React.FC<WaveformContainerProps> = ({ waveforms, mode }
 
         <div className="relative flex min-h-0 flex-col bg-slate-950/40 rounded border border-white/5" style={{ flex: '36 1 0%' }}>
           <BpTrendGraph compact />
+        </div>
+
+        <div className="relative flex min-h-0 flex-col bg-slate-950/40 rounded border border-white/5" style={{ flex: '36 1 0%' }}>
+          <MotionGraph compact sweep={sweepLive} />
         </div>
       </div>
     </div>

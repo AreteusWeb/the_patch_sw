@@ -7,6 +7,7 @@ import { computeLead3 } from './computeLead3';
 import type { SweepBuffer, SweepChannel } from './sweepFeed';
 import { TRACE_LINE_WIDTH, ecgDisplayHalf } from './waveformTraceStyle';
 import { paintBpTrendLane } from './paintBpTrendLane';
+import { paintMotionLane } from './paintMotionLane';
 import {
   SWEEP_GAP_BREAK_MS,
   SWEEP_GAP_FRACTION,
@@ -38,6 +39,8 @@ export interface SweepLaneView {
   glow?: boolean;
   /** SYS/DIA trend lane. Not read from the sweep buffer. */
   bpTrend?: boolean;
+  /** Accelerometer magnitude. Not read from the sweep buffer. */
+  motion?: boolean;
 }
 
 export interface SweepViewConfig {
@@ -338,6 +341,27 @@ export function paintSweepFrame(
         ctx.rect(traceLeft, drawTop, traceWidth, drawableH);
         ctx.clip();
         paintBpTrendLane(
+          ctx,
+          traceLeft,
+          traceWidth,
+          drawTop,
+          drawableH,
+          lane.color,
+          lane.lineWidth && lane.lineWidth > 0 ? lane.lineWidth : TRACE_LINE_WIDTH,
+          { cursorTime, windowMs, gapPx, cursorX },
+        );
+        ctx.restore();
+      }
+      continue;
+    }
+
+    if (lane.motion) {
+      if (cursorTime != null) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(traceLeft, drawTop, traceWidth, drawableH);
+        ctx.clip();
+        paintMotionLane(
           ctx,
           traceLeft,
           traceWidth,

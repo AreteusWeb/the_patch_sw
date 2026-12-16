@@ -6,6 +6,7 @@
  */
 import { WS_URL } from './appConfig';
 import useStore from '../store/useStore';
+import { mockAccelChunk, type MockAccelChunk } from './mockMotion';
 
 export const MOCK_PATCH_MAC = 'AA:BB:CC:DD:EE:FF';
 
@@ -232,6 +233,8 @@ type Listener = (running: boolean) => void;
 export type MockWavePacket = {
   timestamp: number;
   channels: { index: number; name: string; samples: number[] }[];
+  /** Mock only. x, y, z in g. Not an ECG channel and not sent to the bucket. */
+  accel?: MockAccelChunk;
 };
 
 type PacketSink = (packet: MockWavePacket) => void;
@@ -249,15 +252,20 @@ export function setMockPacketSink(sink: PacketSink | null): void {
 }
 
 function buildPacket(): MockWavePacket {
+  const start = sampleCounter;
   const channels = CHANNEL_NAMES.map((name, index) => {
     const samples: number[] = [];
     for (let s = 0; s < SAMPLES_PER_PACKET; s++) {
-      samples.push(sampleForChannel(name, sampleCounter + s));
+      samples.push(sampleForChannel(name, start + s));
     }
     return { index, name, samples };
   });
   sampleCounter += SAMPLES_PER_PACKET;
-  return { timestamp: Date.now(), channels };
+  return {
+    timestamp: Date.now(),
+    channels,
+    accel: mockAccelChunk(start, SAMPLES_PER_PACKET),
+  };
 }
 
 function emit() {

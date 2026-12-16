@@ -1,6 +1,6 @@
 import { CH_RANGES } from '../../hooks/useWebSocket';
 import { ECG_DISPLAY_LEADS } from '../../lib/ecgDisplayLeads';
-import { BP_TRACE_COLOR, ECG_TRACE_COLOR, PPG_TRACE_COLOR, RESP_TRACE_COLOR, TRACE_LINE_WIDTH } from '../../lib/waveformTraceStyle';
+import { BP_TRACE_COLOR, ECG_TRACE_COLOR, MOTION_TRACE_COLOR, PPG_TRACE_COLOR, RESP_TRACE_COLOR, TRACE_LINE_WIDTH } from '../../lib/waveformTraceStyle';
 
 export interface DesktopWaveformChannel {
   label: string;
@@ -18,9 +18,11 @@ export interface DesktopWaveformChannel {
   deriveLead3?: boolean;
   /** SYS/DIA series, not a waveform slot. `index` is ignored. */
   bpTrend?: boolean;
+  /** Accelerometer magnitude, not a waveform slot. `index` is ignored. */
+  motion?: boolean;
 }
 
-/** All live display channels on one compact strip (9 ECG + PPG + Resp + BP). */
+/** All live display channels on one compact strip (9 ECG + PPG + Resp + BP + motion). */
 export const DESKTOP_WAVEFORM_CHANNELS: DesktopWaveformChannel[] = [
   ...ECG_DISPLAY_LEADS.map((lead) => {
     const rangeSlot = lead.slot ?? 0;
@@ -61,6 +63,15 @@ export const DESKTOP_WAVEFORM_CHANNELS: DesktopWaveformChannel[] = [
     lineWidth: TRACE_LINE_WIDTH,
     bpTrend: true,
   },
+  {
+    label: 'Motion',
+    index: -1,
+    color: MOTION_TRACE_COLOR,
+    min: 0,
+    max: 3,
+    lineWidth: TRACE_LINE_WIDTH,
+    motion: true,
+  },
 ];
 
 /** ECG rows only, in the same order as the all-leads strip. */
@@ -70,7 +81,7 @@ export function desktopEcgChannels(): DesktopWaveformChannel[] {
 
 /**
  * All-leads keeps the full strip. Single-lead keeps the chosen ECG row
- * plus every non-ECG trace (SpO2, respiration, BP Trend).
+ * plus every non-ECG trace (SpO2, respiration, BP Trend, motion).
  */
 export function desktopChannelsForLeadView(
   mode: 'Single' | 'All',

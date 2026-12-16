@@ -9,6 +9,8 @@ export const RESP_TRACE_COLOR = '#ffe14a';
 /** Systolic. Diastolic is drawn in the same lane, a step lighter. */
 export const BP_TRACE_COLOR = '#fbbf24';
 export const BP_DIA_TRACE_COLOR = '#fcd34d';
+/** Magnitude of the mock accelerometer. Not an alarm color. */
+export const MOTION_TRACE_COLOR = '#c4b5fd';
 
 /** About 1.75 CSS px after the canvas device-pixel transform. */
 export const TRACE_LINE_WIDTH = 1.75;

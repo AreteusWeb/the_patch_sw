@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useSyncExternalStore } from 'react';
 import useStore from '../../store/useStore';
+import { getMotionActivity, subscribeMotion } from '../../lib/motionReading';
 import { cn } from '../../utils/cn';
 import type { CoachInsightsState } from '../../hooks/useCoachInsights';
 import type { Vitals } from '../../types';
@@ -69,7 +70,9 @@ const DesktopRightSidebar: React.FC<DesktopRightSidebarProps> = ({
 }) => {
   const alerts = useStore(s => s.alerts);
   const vitals = useStore(s => s.vitals);
+  const motionActivity = useSyncExternalStore(subscribeMotion, getMotionActivity, getMotionActivity);
   const { isLiveData, dimmed, freshness, staleAgeLabel } = useDataFreshness();
+  const activityWashed = freshness === 'STALE';
 
   const aiInsights = resolveInsightLines(insights, vitals, isLiveData);
   const activeAlerts = alerts;
@@ -83,6 +86,26 @@ const DesktopRightSidebar: React.FC<DesktopRightSidebarProps> = ({
       />
 
       <div className="px-4 pb-4 flex flex-col">
+        <div className="pb-3 mb-1 border-b border-slate-800/60">
+          <h3 className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1">
+            Activity
+          </h3>
+          <div
+            className={cn(
+              'text-2xl font-semibold tracking-tight leading-none transition-opacity duration-300',
+              activityWashed
+                ? 'text-slate-400 opacity-50'
+                : motionActivity === 'Fallen'
+                  ? 'text-[#fb7185]'
+                  : motionActivity
+                    ? 'text-white'
+                    : 'text-slate-500',
+            )}
+          >
+            {motionActivity ?? '--'}
+          </div>
+        </div>
+
         <div className="pb-3 mb-1 border-b border-slate-800/60">
           {activeAlerts.length === 0 ? (
             <p className="text-[11px] text-slate-600 italic">None currently</p>

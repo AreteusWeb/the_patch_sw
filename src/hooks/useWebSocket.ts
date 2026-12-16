@@ -49,6 +49,7 @@ import { sweepFeed } from '../lib/sweepFeed';
 import { isMockPatchMac, isMockSignalRunning, setMockPacketSink } from '../lib/mockPatchSignal';
 import { installMockBp } from '../lib/mockVitals';
 import { applyBpReading, clearMockBpOnRealPacket } from '../lib/bpReading';
+import { ingestMockAccel } from '../lib/motionReading';
 import { discardMockStoreReadings } from '../lib/discardMockSession';
 import { parseBpValues } from '../lib/parseBp';
 import { realPacketArrived } from './useMockAutoStart';
@@ -1043,7 +1044,12 @@ export const useWebSocket = () => {
 
     connect();
 
-    setMockPacketSink((packet) => handlePacket(packet));
+    setMockPacketSink((packet) => {
+      handlePacket(packet);
+      if (packet.accel && isMockSignalRunning()) {
+        ingestMockAccel(packet.accel.samples, packet.accel.activity);
+      }
+    });
 
     return () => {
       if (import.meta.env.DEV) delete window.__injectPatchMessage;

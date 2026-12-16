@@ -1,6 +1,7 @@
 import { getBpHistory, type BpSample } from './bpReading';
 import { BP_DIA_TRACE_COLOR, TRACE_LINE_WIDTH } from './waveformTraceStyle';
 import {
+  SWEEP_GAP_BREAK_MS,
   SWEEP_WINDOW_MS,
   isInEraseGap,
   sampleIsDrawable,
@@ -11,6 +12,11 @@ import {
 const MIN_SPAN = 8;
 /** How often a held reading is resampled so the cursor gap can cut it. */
 const HOLD_STEP_MS = 40;
+/**
+ * A reading bridges only to the next one when that next one arrives on time.
+ * A pause is longer than this, so the stroke breaks the same way the ECG does.
+ */
+const HOLD_MAX_MS = 1_500;
 
 /** Same cursor and window as the ECG sweep. Omit to park the trace on the newest reading. */
 export interface BpSweepPlacement {
@@ -90,6 +96,7 @@ export function paintBpTrendLane(
 
     let pen = false;
     let prevX = 0;
+    let prevT = 0;
 
     const plot = (t: number, v: number) => {
       if (!sampleIsDrawable(t, cursorTime, windowMs)) {
@@ -114,7 +121,7 @@ export function paintBpTrendLane(
       if (!pen) {
         ctx.moveTo(x, y);
         pen = true;
-      } else if (xRel + 0.5 < prevX) {
+      } else if (xRel + 0.5 < prevX || t - prevT > SWEEP_GAP_BREAK_MS) {
         ctx.stroke();
         ctx.beginPath();
         ctx.moveTo(x, y);
@@ -122,15 +129,18 @@ export function paintBpTrendLane(
         ctx.lineTo(x, y);
       }
       prevX = xRel;
+      prevT = t;
     };
 
     for (let i = 0; i < n; i++) {
       const row = rows[i];
-      const end = i + 1 < n ? rows[i + 1].at : cursorTime;
-      if (end <= cursorTime - windowMs) continue;
+      const nextAt = i + 1 < n ? rows[i + 1].at : cursorTime;
+      if (nextAt <= cursorTime - windowMs) continue;
       let t = row.at;
       if (t < cursorTime - windowMs) t = cursorTime - windowMs;
+      const end = nextAt - row.at <= HOLD_MAX_MS ? nextAt : row.at;
       const stop = Math.min(end, cursorTime);
+      if (stop < t) continue;
       plot(t, row[pick]);
       for (let u = t + HOLD_STEP_MS; u < stop; u += HOLD_STEP_MS) plot(u, row[pick]);
       if (stop > t) plot(stop, row[pick]);

@@ -1,5 +1,7 @@
 import React from 'react';
+import { useDataFreshness } from '../hooks/useDataFreshness';
 import { paintMotionLane } from '../lib/paintMotionLane';
+import { paintSweepCursor } from '../lib/sweepPaint';
 import { sweepFeed } from '../lib/sweepFeed';
 import {
   SWEEP_GAP_FRACTION,
@@ -20,6 +22,9 @@ const MotionGraph: React.FC<{ className?: string; compact?: boolean; sweep?: boo
   sweep = false,
 }) => {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
+  const { isLiveData } = useDataFreshness();
+  const liveRef = React.useRef(isLiveData);
+  liveRef.current = isLiveData;
   const sweepRef = React.useRef(sweep);
   sweepRef.current = sweep;
 
@@ -47,16 +52,19 @@ const MotionGraph: React.FC<{ className?: string; compact?: boolean; sweep?: boo
           sweepFeed.lastSampleTimeMs,
           sweepFeed.lastRecvPerfMs,
           performance.now(),
-          SWEEP_MAX_EXTRAPOLATE_MS,
+          liveRef.current ? SWEEP_MAX_EXTRAPOLATE_MS : 0,
         );
-        if (cursorTime == null) return;
-        const gapPx = cssW * SWEEP_GAP_FRACTION;
-        paintMotionLane(ctx, 0, cssW, 2, Math.max(1, cssH - 4), MOTION_TRACE_COLOR, TRACE_LINE_WIDTH, {
-          cursorTime,
-          windowMs: SWEEP_WINDOW_MS,
-          gapPx,
-          cursorX: sweepX(cursorTime, SWEEP_WINDOW_MS, cssW),
-        });
+        const cursorX = cursorTime == null ? 0 : sweepX(cursorTime, SWEEP_WINDOW_MS, cssW);
+        if (cursorTime != null) {
+          const gapPx = cssW * SWEEP_GAP_FRACTION;
+          paintMotionLane(ctx, 0, cssW, 2, Math.max(1, cssH - 4), MOTION_TRACE_COLOR, TRACE_LINE_WIDTH, {
+            cursorTime,
+            windowMs: SWEEP_WINDOW_MS,
+            gapPx,
+            cursorX,
+          });
+        }
+        paintSweepCursor(ctx, cursorX, cssH);
         return;
       }
       paintMotionLane(ctx, 0, cssW, 2, Math.max(1, cssH - 4), MOTION_TRACE_COLOR, TRACE_LINE_WIDTH, null, cssW);

@@ -1,6 +1,7 @@
 import React from 'react';
 import { useDataFreshness } from '../hooks/useDataFreshness';
 import { paintBpTrendLane } from '../lib/paintBpTrendLane';
+import { paintSweepCursor } from '../lib/sweepPaint';
 import { sweepFeed } from '../lib/sweepFeed';
 import {
   SWEEP_GAP_FRACTION,
@@ -50,25 +51,28 @@ const BpTrendGraph: React.FC<{ className?: string; compact?: boolean }> = ({
         sweepFeed.lastSampleTimeMs,
         sweepFeed.lastRecvPerfMs,
         performance.now(),
-        SWEEP_MAX_EXTRAPOLATE_MS,
+        liveRef.current ? SWEEP_MAX_EXTRAPOLATE_MS : 0,
       );
-      if (cursorTime == null) return;
-      const gapPx = cssW * SWEEP_GAP_FRACTION;
-      paintBpTrendLane(
-        ctx,
-        0,
-        cssW,
-        2,
-        Math.max(1, cssH - 4),
-        liveRef.current ? SYS_COLOR : MUTED,
-        TRACE_LINE_WIDTH,
-        {
-          cursorTime,
-          windowMs: SWEEP_WINDOW_MS,
-          gapPx,
-          cursorX: sweepX(cursorTime, SWEEP_WINDOW_MS, cssW),
-        },
-      );
+      const cursorX = cursorTime == null ? 0 : sweepX(cursorTime, SWEEP_WINDOW_MS, cssW);
+      if (cursorTime != null) {
+        const gapPx = cssW * SWEEP_GAP_FRACTION;
+        paintBpTrendLane(
+          ctx,
+          0,
+          cssW,
+          2,
+          Math.max(1, cssH - 4),
+          liveRef.current ? SYS_COLOR : MUTED,
+          TRACE_LINE_WIDTH,
+          {
+            cursorTime,
+            windowMs: SWEEP_WINDOW_MS,
+            gapPx,
+            cursorX,
+          },
+        );
+      }
+      paintSweepCursor(ctx, cursorX, cssH);
     };
     frame = window.requestAnimationFrame(draw);
     return () => window.cancelAnimationFrame(frame);

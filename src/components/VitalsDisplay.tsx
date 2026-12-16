@@ -208,18 +208,7 @@ const VitalCard: React.FC<{
           )}
         </div>
 
-        {/* Severity arrows — hide while scrubbing past (values still update) */}
-        {!frozen && !showDash && (prominentTrend || !disconnected) && (
-          <SeverityArrows
-            trend={status.trend}
-            severity={status.severity}
-            color={color}
-            size={prominentTrend
-              ? (isXL ? 48 : size === 'lg' ? 28 : size === 'normal' ? 32 : 22)
-              : (isXL ? 36 : size === 'lg' ? 26 : size === 'normal' ? 24 : 18)}
-            prominent={prominentTrend}
-          />
-        )}
+        {/* Desktop Quick Vitals own the up/down arrows. Mobile keeps the number only. */}
       </div>
 
       <span className={cn(
@@ -308,6 +297,7 @@ const VitalsDisplay: React.FC<VitalsDisplayProps> = ({ compact }) => {
               freshness={freshness}
               staleAgeLabel={staleAgeLabel}
               compact
+              plain
             />
           )}
         </div>
@@ -336,7 +326,6 @@ const VitalsDisplay: React.FC<VitalsDisplayProps> = ({ compact }) => {
           frozen={isPastScrub}
           disconnected={!isLiveData}
           hasData={hasData && displayVitals.bloodPressure.value !== '--'}
-          prominentTrend
           goLiveSignal={goLiveSignal}
         />
       </div>

@@ -45,17 +45,16 @@ const WAVE_SHAPE = {
   t: { center: 0.36, width: 0.040 },
 } as const;
 
-// ppgMv is the systolic peak in mV, chosen so the FINAL wave (delay + notch),
-// measured the way estimateSpO2 does (peak-to-peak over 1 s), lands on
-// 98 / 95 / 97 / 96. Formula, not modified: 88 + (pp / 1200) * 2500.
-// Resp is 40/min on every phase. The scroll strip shows 3.0 s (750 samples
-// at 250 Hz; the resp row is that same 3.0 s after 5× decimation). Two
-// breaths need at least 40/min. 14–16/min would show less than one cycle.
+// ppgMv is the pulse height above the diastolic floor, in mV. Peak-to-peak
+// over 1 s stays this value, so estimateSpO2 still lands on 98 / 95 / 97 / 96.
+// Formula, not modified: 88 + (pp / 1200) * 2500.
+// One minute each. Resp steps through normal (14, 16), orange (22) and red (30)
+// so the number changes color the same way heart rate does.
 const VITAL_PHASES = [
-  { hr: 72, resp: 40, spo2: 98, ppgMv: 4.8 },
-  { hr: 108, resp: 40, spo2: 95, ppgMv: 3.36 },
-  { hr: 64, resp: 40, spo2: 97, ppgMv: 4.32 },
-  { hr: 82, resp: 40, spo2: 96, ppgMv: 3.84 },
+  { hr: 72, resp: 16, spo2: 98, ppgMv: 4.8 },
+  { hr: 108, resp: 22, spo2: 95, ppgMv: 3.36 },
+  { hr: 64, resp: 30, spo2: 97, ppgMv: 4.32 },
+  { hr: 82, resp: 14, spo2: 96, ppgMv: 3.84 },
 ];
 
 // Half a second at each edge. A longer ramp would hold the middle of the
@@ -176,25 +175,41 @@ function simEcgMv(beatPhase: number, name: string): number {
   return v;
 }
 
-/** Systolic peak is ppgMv. Delay and dicrotic notch stay inside that peak. */
-function simPpgMv(beatPhase: number, hr: number, ppgMv: number): number {
+/** Diastolic floor. The pulse height ppgMv sits on top of this, so peak-to-peak is unchanged. */
+const PPG_BASELINE_MV = 1.6;
+
+/**
+ * One continuous pleth over the whole beat: steep foot, rounded crest,
+ * dicrotic notch on the way down, then a long tail into the next beat.
+ * Returns baseline + a wave whose min is 0 and max is 1, times ppgMv.
+ * `shape` only deepens the notch (0.82–1). It does not change the crest or the floor.
+ */
+function simPpgMv(beatPhase: number, hr: number, ppgMv: number, shape: number): number {
   const beatSec = 60 / Math.max(hr, 1);
   const sinceR = beatPhase * beatSec - WAVE_SHAPE.r.center * beatSec;
   const x = sinceR < 0 ? sinceR + beatSec : sinceR;
   const delay = 0.16;
-  const rise = 0.10;
-  const fall = Math.min(0.42, Math.max(0.18, beatSec - delay - rise - 0.05));
-  const p = x - delay;
-  if (p < 0 || p > rise + fall) return 0;
+  const rise = Math.min(0.12, beatSec * 0.28);
+  let u = x - delay;
+  if (u < 0) u += beatSec;
   let v: number;
-  if (p < rise) {
-    v = Math.sin((p / rise) * Math.PI / 2);
+  if (u < rise) {
+    v = Math.sin((u / rise) * Math.PI / 2);
   } else {
-    const f = (p - rise) / fall;
-    const notch = Math.exp(-(((f - 0.36) / 0.07) ** 2));
-    v = Math.cos(f * Math.PI / 2) * (1 - 0.22 * notch);
+    const fall = Math.max(beatSec - rise, 0.05);
+    const f = Math.min((u - rise) / fall, 1);
+    const k = 3.2;
+    const decay = (Math.exp(-k * f) - Math.exp(-k)) / (1 - Math.exp(-k));
+    const sec = u - rise;
+    const dip = Math.exp(-(((sec - 0.18) / 0.05) ** 2));
+    const rebound = Math.exp(-(((sec - 0.32) / 0.08) ** 2));
+    const window = Math.sin(Math.PI * f);
+    // Notch is a fraction of the local height, so a fast heart rate cannot pull the wave down to the floor.
+    v = decay * (1 + window * shape * (-0.55 * dip + 0.38 * rebound));
+    if (v < 0) v = 0;
+    if (v > 1) v = 1;
   }
-  return v * ppgMv;
+  return PPG_BASELINE_MV + v * ppgMv;
 }
 
 /** Slow baseline at the breath rate, plus a very small ~25–45 Hz fuzz. ECG only. */
@@ -219,7 +234,8 @@ function sampleMv(name: string, sampleIndex: number): number {
     return Math.sin(t * 2 * Math.PI * respAt(t) / 60) * 2.2 + wobble;
   }
   if (name === 'PPG') {
-    return simPpgMv(beatPhase, hr, ppgMvAt(t)) + wobble;
+    const shape = 0.82 + 0.18 * (0.5 + 0.5 * Math.sin(beatsAt(t) * 2.3));
+    return simPpgMv(beatPhase, hr, ppgMvAt(t), shape) + wobble;
   }
   return simEcgMv(beatPhase, name) + ecgArtifactMv(t, sampleIndex);
 }

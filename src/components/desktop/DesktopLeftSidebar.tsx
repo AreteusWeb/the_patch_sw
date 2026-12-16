@@ -84,7 +84,6 @@ const VitalRow: React.FC<VitalRowProps> = ({
   // DEMO uses the real colors so the mock previews the live column.
   const showDash = freshness === 'NO_DATA';
   const washed = freshness === 'STALE';
-  const showLiveChrome = isLiveData;
 
   const trend = React.useMemo(
     () => trendValues
@@ -127,7 +126,12 @@ const VitalRow: React.FC<VitalRowProps> = ({
           {unit && !showDash && !verticalBar && (
             <span className="text-xs" style={{ color: digits ?? valueColor ?? '#64748b' }}>{unit}</span>
           )}
-          {showLiveChrome && !showDash && <TrendIcon trend={status.trend} />}
+          {!showDash && status.trend !== 'stable' && (
+            <TrendIcon
+              trend={status.trend}
+              size={size === 'lg' ? 28 : size === 'sm' ? 16 : 22}
+            />
+          )}
         </div>
         {verticalBar && (
           <div className="flex flex-col items-center gap-1 flex-shrink-0 pb-0.5">

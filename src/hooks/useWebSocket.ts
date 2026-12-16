@@ -125,7 +125,7 @@ export const CH_RANGES: [number, number][] = [
   [-2, 2],   // 6 V5
   [-2, 2],   // 7 V6
   [-5, 5],   // 8 Resp
-  [0, 5],    // 9 PPG
+  [-0.4, 8.4], // 9 PPG — room under the diastolic floor and above the crest
   [30, 42],  // 10 Temp (RESERVED — placeholder range, unused until real data arrives)
 ];
 
@@ -272,6 +272,9 @@ function estimateSpO2(buf: Float32Array): number {
  * Returns null when the rate can't be estimated. It used to return 16, which
  * the UI showed as if it were a real reading.
  */
+/** 12 s. A normal breath is ~4 s, so 6 s of samples often held only one crossing and the rate came back blank. */
+const RESP_ESTIMATE_SAMPLES = 3_000;
+
 function estimateResp(buf: Float32Array): number | null {
   if (buf.length < 200) return null;
   const crossings: number[] = [];
@@ -693,7 +696,13 @@ export const useWebSocket = () => {
       respirationRate: {
         value: rr ?? '--',
         trend: rrTrend,
-        severity: rr != null && (rr > 25 || rr < 10) ? 'critical' : 'normal',
+        severity: rr == null
+          ? 'normal'
+          : rr > 25 || rr < 10
+            ? 'critical'
+            : rr > 20 || rr < 12
+              ? 'moderate'
+              : 'normal',
       },
     });
   }, [getTrend, updateVitals]);
@@ -712,7 +721,7 @@ export const useWebSocket = () => {
     const offsetSamples = Math.round(offsetSec * 250);
     const pastHr   = estimateHR(leadIIRing.sliceAt(750, offsetSamples));
     const pastSpo2 = estimateSpO2(ppgRing.sliceAt(250, offsetSamples));
-    const pastRr   = estimateResp(respRing.sliceAt(1500, offsetSamples));
+    const pastRr   = estimateResp(respRing.sliceAt(RESP_ESTIMATE_SAMPLES, offsetSamples));
     const snap = lookupVitalsAtSize(Math.max(0, leadIIRing.size - offsetSamples));
 
     applyDisplayVitals(
@@ -793,7 +802,7 @@ export const useWebSocket = () => {
       // Always record a live-edge snapshot keyed by ring size for scrub lookup
       const liveHr   = estimateHR(leadIIRing.slice(750));
       const liveSpo2 = estimateSpO2(ppgRing.slice(250));
-      const liveRr   = estimateResp(respRing.slice(1500));
+      const liveRr   = estimateResp(respRing.slice(RESP_ESTIMATE_SAMPLES));
 
       // Only advance vitals history while samples are still arriving.
       if (patchStreaming) {
@@ -823,7 +832,7 @@ export const useWebSocket = () => {
       if (offsetSec > 0) {
         const pastHr   = estimateHR(leadIIRing.sliceAt(750, offsetSamples));
         const pastSpo2 = estimateSpO2(ppgRing.sliceAt(250, offsetSamples));
-        const pastRr   = estimateResp(respRing.sliceAt(1500, offsetSamples));
+        const pastRr   = estimateResp(respRing.sliceAt(RESP_ESTIMATE_SAMPLES, offsetSamples));
         const targetSize = Math.max(0, leadIIRing.size - offsetSamples);
         const snap = lookupVitalsAtSize(targetSize);
 

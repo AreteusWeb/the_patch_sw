@@ -8,6 +8,8 @@ interface DataFreshnessBadgeProps {
   className?: string;
   /** Compact single-line for tight vital rows. */
   compact?: boolean;
+  /** Mobile vitals: DEMO is a caption, not a chip. */
+  plain?: boolean;
 }
 
 /**
@@ -19,14 +21,28 @@ const DataFreshnessBadge: React.FC<DataFreshnessBadgeProps> = ({
   staleAgeLabel,
   className,
   compact = false,
+  plain = false,
 }) => {
   if (freshness === 'LIVE') return null;
 
   if (freshness === 'DEMO') {
+    if (plain) {
+      return (
+        <span
+          className={cn(
+            'font-bold uppercase tracking-[0.22em] text-amber-400/90',
+            compact ? 'text-[10px]' : 'text-[11px]',
+            className
+          )}
+        >
+          Mock Data
+        </span>
+      );
+    }
     return (
       <span
         className={cn(
-          'inline-flex items-center rounded-md border border-amber-500/35 bg-amber-500/10 font-bold tracking-wide text-amber-400',
+          'inline-flex items-center rounded-md border border-amber-500/35 bg-amber-500/10 font-bold uppercase tracking-wide text-amber-400',
           compact ? 'px-1.5 py-0.5 text-[8px]' : 'px-2 py-0.5 text-[9px]',
           className
         )}

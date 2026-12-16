@@ -81,6 +81,25 @@ const DARK: SweepPalette = {
   baseline: 'rgba(148, 163, 184, 0.14)',
 };
 
+/** Same slate edge the ECG sweep draws. Mobile BP and Motion call this on their own canvas. */
+export function paintSweepCursor(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  height: number,
+  color: string = DARK.cursor,
+): void {
+  ctx.save();
+  ctx.globalAlpha = 1;
+  ctx.shadowBlur = 0;
+  ctx.beginPath();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.25;
+  ctx.moveTo(x, 0);
+  ctx.lineTo(x, height);
+  ctx.stroke();
+  ctx.restore();
+}
+
 const LIGHT: SweepPalette = {
   background: '#f8fafc',
   grid: 'rgba(100, 116, 139, 0.28)',
@@ -496,11 +515,5 @@ export function paintSweepFrame(
     }
   }
 
-  const cursorScreen = traceLeft + cursorX;
-  ctx.beginPath();
-  ctx.strokeStyle = palette.cursor;
-  ctx.lineWidth = 1.25;
-  ctx.moveTo(cursorScreen, 0);
-  ctx.lineTo(cursorScreen, cssHeight);
-  ctx.stroke();
+  paintSweepCursor(ctx, traceLeft + cursorX, cssHeight, palette.cursor);
 }

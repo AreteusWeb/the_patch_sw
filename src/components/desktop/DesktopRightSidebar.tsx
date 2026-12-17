@@ -12,7 +12,7 @@ import { SessionTrendRow } from './VitalTrendBars';
 const severityColor: Record<string, string> = {
   high: 'border-rose-500/30 bg-rose-500/10',
   medium: 'border-yellow-500/25 bg-yellow-500/10',
-  low: 'border-slate-800/80 bg-slate-900/30',
+  low: 'border-[#2a3140]/40 bg-slate-900/30',
 };
 
 /**
@@ -78,7 +78,7 @@ const DesktopRightSidebar: React.FC<DesktopRightSidebarProps> = ({
   const activeAlerts = alerts;
 
   return (
-    <aside className="hidden min-[1280px]:block w-56 flex-shrink-0 border-l border-slate-800/80 bg-[#0a0a0f] overflow-y-auto scrollbar-hide">
+    <aside className="hidden min-[1280px]:block w-56 flex-shrink-0 border-l border-[#2a3140] bg-[#0a0a0f] overflow-y-auto scrollbar-hide">
       <SidebarPanelHeader
         title="Alerts"
         freshness={freshness}
@@ -86,13 +86,13 @@ const DesktopRightSidebar: React.FC<DesktopRightSidebarProps> = ({
       />
 
       <div className="px-4 pb-4 flex flex-col">
-        <div className="pb-3 mb-1 border-b border-slate-800/80">
-          <h3 className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1">
+        <div className="pb-3 mb-1 border-b border-[#2a3140]/40">
+          <h3 className="text-[13px] font-medium text-slate-500 mb-1">
             Activity
           </h3>
           <div
             className={cn(
-              'text-2xl font-semibold tracking-tight leading-none transition-opacity duration-300',
+              'text-2xl font-medium tracking-tight leading-none transition-opacity duration-300',
               activityWashed
                 ? 'text-slate-400 opacity-50'
                 : motionActivity === 'Fallen'
@@ -106,7 +106,7 @@ const DesktopRightSidebar: React.FC<DesktopRightSidebarProps> = ({
           </div>
         </div>
 
-        <div className="pb-3 mb-1 border-b border-slate-800/80">
+        <div className="pb-3 mb-1 border-b border-[#2a3140]/40">
           {activeAlerts.length === 0 ? (
             <p className="text-[11px] text-slate-600 italic">None currently</p>
           ) : (
@@ -124,7 +124,7 @@ const DesktopRightSidebar: React.FC<DesktopRightSidebarProps> = ({
                   <div className="flex items-center justify-between gap-2 mb-0.5">
                     <div className="text-slate-500 tabular-nums">{alert.timestamp}</div>
                     {alert.historical && (
-                      <span className="text-[8px] font-bold uppercase tracking-wider text-slate-500">
+                      <span className="text-[11px] font-medium text-slate-500">
                         Historical
                       </span>
                     )}
@@ -142,10 +142,10 @@ const DesktopRightSidebar: React.FC<DesktopRightSidebarProps> = ({
         </div>
 
         <div className={cn(
-          'py-2 border-b border-slate-800/80 transition-opacity duration-300',
+          'py-2 border-b border-[#2a3140]/40 transition-opacity duration-300',
           dimmed && 'opacity-50'
         )}>
-          <h3 className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1.5">
+          <h3 className="text-[13px] font-medium text-slate-500 mb-1.5">
             AI Insights
           </h3>
           <ul className="flex flex-col gap-1 max-h-16 overflow-y-auto scrollbar-hide">
@@ -162,7 +162,7 @@ const DesktopRightSidebar: React.FC<DesktopRightSidebarProps> = ({
         </div>
 
         <div className={cn('pt-1 transition-opacity duration-300', dimmed && 'opacity-50')}>
-          <h3 className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1 pt-2">
+          <h3 className="text-[13px] font-medium text-slate-500 mb-1 pt-2">
             Session Trends
           </h3>
           <SessionTrendRow

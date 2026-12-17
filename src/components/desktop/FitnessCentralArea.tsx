@@ -11,6 +11,7 @@ import { formatSessionClock, getHrZone } from '../../utils/fitnessMetrics';
 import { zoneColorForLabel } from '../../lib/sessionSummary';
 import { useFitnessSessionElapsed } from '../../hooks/useFitnessSessionElapsed';
 import { cn } from '../../utils/cn';
+import { uiGreenOn } from './uiGreen';
 import { useDataFreshness } from '../../hooks/useDataFreshness';
 import MockSignalButton from '../MockSignalButton';
 import PatchNoDataHint from '../PatchNoDataHint';
@@ -243,7 +244,7 @@ const FitnessCentralArea: React.FC<FitnessCentralAreaProps> = ({ waveforms, mode
       </div>
 
       {/* Waveform history scrubber */}
-      <div className="flex-shrink-0 border-t border-slate-800/80 bg-slate-950/60 px-4 py-3">
+      <div className="flex-shrink-0 border-t border-[#2a3140] bg-[#0a0a0f] px-4 py-3">
         <PatchNoDataHint />
         <div className="flex items-center gap-3">
           <MockSignalButton className="h-8 xl:h-8" />
@@ -283,10 +284,10 @@ const FitnessCentralArea: React.FC<FitnessCentralAreaProps> = ({ waveforms, mode
             onClick={() => setHistoryOffset(0)}
             title={isLive ? 'Showing now' : 'Back to live'}
             className={cn(
-              'px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all',
+              'px-3 py-1.5 rounded-lg text-[11px] font-medium transition-all',
               isLive
-                ? 'bg-teal-500/20 text-teal-400 border border-teal-500/30'
-                : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-white'
+                ? uiGreenOn
+                : 'bg-[#0c0e14] text-slate-400 border border-[#2a3140] hover:text-slate-200'
             )}
           >
             {isLive ? 'Live' : 'Back'}

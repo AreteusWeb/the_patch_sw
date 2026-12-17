@@ -77,7 +77,7 @@ const DARK: SweepPalette = {
   label: 'rgba(148, 163, 184, 0.9)',
   frozen: 'rgba(148, 163, 184, 0.75)',
   hatch: 'rgba(148, 163, 184, 0.07)',
-  separator: 'rgba(51, 65, 85, 0.55)',
+  separator: 'rgba(42, 49, 64, 0.4)',
   baseline: 'rgba(148, 163, 184, 0.14)',
 };
 

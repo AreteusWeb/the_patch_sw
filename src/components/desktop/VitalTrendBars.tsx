@@ -81,7 +81,7 @@ export const SessionTrendRow: React.FC<{
   return (
     <div className="py-3 border-b border-slate-800/60 last:border-b-0">
       <div className="flex items-baseline justify-between gap-2 mb-2">
-        <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500">
+        <span className="text-[13px] font-medium text-slate-500">
           {label}
         </span>
         {trend && (

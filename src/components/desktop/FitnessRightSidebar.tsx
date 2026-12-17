@@ -18,7 +18,7 @@ import { SessionTrendRow } from './VitalTrendBars';
 const severityColor: Record<string, string> = {
   high: 'border-rose-500/30 bg-rose-500/10',
   medium: 'border-yellow-500/25 bg-yellow-500/10',
-  low: 'border-slate-800/80 bg-slate-900/30',
+  low: 'border-[#2a3140]/40 bg-slate-900/30',
 };
 
 function buildPerformanceNotes(vitals: Vitals, hasRealData: boolean): string[] {
@@ -91,7 +91,7 @@ const TrainingLoadBlock: React.FC<{ trainingLoad: TrainingLoadState }> = ({
       const { summary } = trainingLoad;
       body = (
         <>
-          <div className={cn('text-sm font-semibold', TRAINING_LOAD_LEVEL_COLOR[summary.level])}>
+          <div className={cn('text-sm font-medium', TRAINING_LOAD_LEVEL_COLOR[summary.level])}>
             {summary.label}
           </div>
           <p className="text-[11px] text-slate-300 leading-snug mt-0.5">
@@ -132,8 +132,8 @@ const TrainingLoadBlock: React.FC<{ trainingLoad: TrainingLoadState }> = ({
   }
 
   return (
-    <div className="pb-3 mb-1 border-b border-slate-800/80">
-      <h3 className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
+    <div className="pb-3 mb-1 border-b border-[#2a3140]/40">
+      <h3 className="text-[13px] font-medium text-slate-500 mb-2">
         Training Load · Last {TRAINING_LOAD_WINDOW_DAYS} days
       </h3>
       {body}
@@ -160,7 +160,7 @@ const FitnessRightSidebar: React.FC<FitnessRightSidebarProps> = ({
   const activeAlerts = alerts;
 
   return (
-    <aside className="hidden min-[1280px]:block w-56 flex-shrink-0 border-l border-slate-800/80 bg-slate-950/40 overflow-y-auto scrollbar-hide">
+    <aside className="hidden min-[1280px]:block w-56 flex-shrink-0 border-l border-[#2a3140] bg-[#0a0a0f] overflow-y-auto scrollbar-hide">
       <SidebarPanelHeader
         title="Performance Insights"
         freshness={freshness}
@@ -171,10 +171,10 @@ const FitnessRightSidebar: React.FC<FitnessRightSidebarProps> = ({
         <TrainingLoadBlock trainingLoad={trainingLoad} />
 
         <div className={cn(
-          'py-3 border-b border-slate-800/80 transition-opacity duration-300',
+          'py-3 border-b border-[#2a3140]/40 transition-opacity duration-300',
           dimmed && 'opacity-50'
         )}>
-          <h3 className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
+          <h3 className="text-[13px] font-medium text-slate-500 mb-2">
             AI Performance Notes
           </h3>
           <ul className="flex flex-col gap-2">
@@ -190,8 +190,8 @@ const FitnessRightSidebar: React.FC<FitnessRightSidebarProps> = ({
           </ul>
         </div>
 
-        <div className="py-3 border-b border-slate-800/80">
-          <h3 className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
+        <div className="py-3 border-b border-[#2a3140]/40">
+          <h3 className="text-[13px] font-medium text-slate-500 mb-2">
             Live Alerts
           </h3>
           {activeAlerts.length === 0 ? (
@@ -212,7 +212,7 @@ const FitnessRightSidebar: React.FC<FitnessRightSidebarProps> = ({
                   <div className="flex items-center justify-between gap-2 mb-0.5">
                     <div className="text-slate-500 tabular-nums">{alert.timestamp}</div>
                     {alert.historical && (
-                      <span className="text-[8px] font-bold uppercase tracking-wider text-slate-500">
+                      <span className="text-[11px] font-medium text-slate-500">
                         Historical
                       </span>
                     )}
@@ -230,7 +230,7 @@ const FitnessRightSidebar: React.FC<FitnessRightSidebarProps> = ({
         </div>
 
         <div className={cn('pt-1 transition-opacity duration-300', dimmed && 'opacity-50')}>
-          <h3 className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1 pt-2">
+          <h3 className="text-[13px] font-medium text-slate-500 mb-1 pt-2">
             Session Trends
           </h3>
           <SessionTrendRow

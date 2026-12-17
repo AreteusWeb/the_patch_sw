@@ -15,6 +15,7 @@ import {
 import { desktopChannelsForLeadView } from './desktopWaveformChannels';
 import DesktopLeadModeControl from './DesktopLeadModeControl';
 import { cn } from '../../utils/cn';
+import { uiGreenOn } from './uiGreen';
 import { useDataFreshness } from '../../hooks/useDataFreshness';
 import MockSignalButton from '../MockSignalButton';
 import PatchNoDataHint from '../PatchNoDataHint';
@@ -150,13 +151,13 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
         </section>
       </div>
 
-      <div className="flex-shrink-0 border-t border-slate-800/80 bg-[#0a0a0f] px-4 py-3">
+      <div className="flex-shrink-0 border-t border-[#2a3140] bg-[#0a0a0f] px-4 py-3">
         <PatchNoDataHint />
         <div className="flex items-center gap-3">
           <MockSignalButton className="h-8 xl:h-8" />
           <button
             onClick={() => handleSeek('back', 60)}
-            className="p-1.5 rounded border border-slate-800 hover:bg-slate-800/50 transition-colors"
+            className="p-1.5 rounded border border-[#2a3140] bg-[#0c0e14] hover:text-slate-200 transition-colors"
             title="1 min back"
           >
             <ChevronLeft size={16} className="text-slate-400" />
@@ -180,7 +181,7 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
 
           <button
             onClick={() => handleSeek('forward', 60)}
-            className="p-1.5 rounded border border-slate-800 hover:bg-slate-800/50 transition-colors"
+            className="p-1.5 rounded border border-[#2a3140] bg-[#0c0e14] hover:text-slate-200 transition-colors"
             title="1 min forward"
           >
             <ChevronRight size={16} className="text-slate-400" />
@@ -190,10 +191,10 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
             onClick={() => setHistoryOffset(0)}
             title={isLive ? 'Showing now' : 'Back to live'}
             className={cn(
-              'px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all',
+              'px-3 py-1.5 rounded-lg text-[11px] font-medium transition-all',
               isLive
-                ? 'bg-teal-500/20 text-teal-400 border border-teal-500/30'
-                : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-white'
+                ? uiGreenOn
+                : 'bg-[#0c0e14] text-slate-400 border border-[#2a3140] hover:text-slate-200'
             )}
           >
             {isLive ? 'Live' : 'Back'}

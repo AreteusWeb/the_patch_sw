@@ -10,34 +10,19 @@ import {
 } from '../../lib/appConfig';
 import type { VitalsTrend } from '../../lib/vitalsTrend';
 
-const ALARM_MODERATE = '#fb923c';
-const ALARM_CRITICAL = '#fb7185';
-
-/** Bedside parameter colors. Alarm orange, then red, replaces the digit only. */
+/** Bedside parameter colors. The digit keeps this color; the arrow shows the move. */
 const ECG_COLOR = '#39ff14';
 const RESP_COLOR = '#ffe14a';
 const TEMP_COLOR = '#f4f4f5';
 const SPO2_COLOR = '#22e7ff';
 const BP_COLOR = '#ffffff';
 
-/** Light rules only between the number cells. */
-const CELL = 'border-white/80';
+/** Same line as the rest of the app, softened between cells. */
+const CELL = 'border-[#2a3140]/40';
 
-function numberColor(
-  trace: string,
-  severity: VitalStatus['severity'],
-  inactive: boolean,
-): string | undefined {
+function numberColor(trace: string, inactive: boolean): string | undefined {
   if (inactive) return undefined;
-  if (severity === 'critical') return ALARM_CRITICAL;
-  if (severity === 'moderate') return ALARM_MODERATE;
   return trace;
-}
-
-function bpSeverity(sys: number, dia: number): VitalStatus['severity'] {
-  if (sys >= 180 || sys < 90 || dia >= 120 || dia < 60) return 'critical';
-  if (sys >= 140 || sys < 100 || dia >= 90) return 'moderate';
-  return 'normal';
 }
 
 /** Mean arterial pressure, same rounding a bedside monitor prints in parentheses. */
@@ -89,10 +74,10 @@ const DesktopLeftSidebar: React.FC<DesktopLeftSidebarProps> = () => {
   const showDash = freshness === 'NO_DATA';
   const washed = freshness === 'STALE';
 
-  const hrColor = numberColor(ECG_COLOR, vitals.heartRate.severity, showDash || washed);
-  const respColor = numberColor(RESP_COLOR, vitals.respirationRate.severity, showDash || washed);
-  const spo2Color = numberColor(SPO2_COLOR, vitals.spo2.severity, showDash || washed);
-  const tempColor = numberColor(TEMP_COLOR, vitals.temperature.severity, showDash || washed);
+  const hrColor = numberColor(ECG_COLOR, showDash || washed);
+  const respColor = numberColor(RESP_COLOR, showDash || washed);
+  const spo2Color = numberColor(SPO2_COLOR, showDash || washed);
+  const tempColor = numberColor(TEMP_COLOR, showDash || washed);
 
   const bpText = String(bpValue);
   const slash = bpText.indexOf('/');
@@ -101,8 +86,7 @@ const DesktopLeftSidebar: React.FC<DesktopLeftSidebarProps> = () => {
   const sysN = Number(sys);
   const diaN = Number(dia);
   const bpDash = showDash || bpValue === '--' || !Number.isFinite(sysN) || !Number.isFinite(diaN);
-  const bpSev = bpDash ? 'normal' : bpSeverity(sysN, diaN);
-  const bpDigit = numberColor(BP_COLOR, bpSev, bpDash || washed);
+  const bpDigit = numberColor(BP_COLOR, bpDash || washed);
   const mean = bpDash ? null : meanPressure(sysN, diaN);
 
   const spo2Percent = typeof vitals.spo2.value === 'number' ? vitals.spo2.value : 0;
@@ -115,7 +99,7 @@ const DesktopLeftSidebar: React.FC<DesktopLeftSidebarProps> = () => {
   return (
     <aside className={cn(
       'hidden min-[1280px]:flex w-[300px] flex-shrink-0 h-full min-h-0 flex-col bg-[#0a0a0f] overflow-hidden',
-      'border-l border-slate-800/80',
+      'border-l border-[#2a3140]',
     )}>
       {/* ECG — largest cell, label stacked at the left, number filling the rest */}
       <div className={cn('flex flex-[1.45] min-h-0 border-b px-2.5 py-1.5', CELL, washed && 'opacity-50')}>
@@ -161,24 +145,16 @@ const DesktopLeftSidebar: React.FC<DesktopLeftSidebarProps> = () => {
           <div className="text-[17px] font-bold leading-none tracking-wide text-white">
             TEMP
           </div>
-          <div className="mt-1.5 flex flex-col gap-0.5 text-[13px] font-semibold leading-tight text-white">
-            <div className="flex items-baseline justify-between gap-2">
-              <span>T1</span>
-              <span
-                className={cn('tabular-nums', showDash ? dashClass : washedClass)}
-                style={tempColor ? { color: tempColor } : undefined}
-              >
-                {tempText}
-              </span>
-            </div>
-            <div className="flex items-baseline justify-between gap-2 text-slate-500">
-              <span>T2</span>
-              <span className="tabular-nums">---</span>
-            </div>
-            <div className="flex items-baseline justify-between gap-2 text-slate-500">
-              <span>TD</span>
-              <span className="tabular-nums">---</span>
-            </div>
+          <div className="flex flex-1 items-center justify-end gap-1">
+            {!showDash && vitals.temperature.trend !== 'stable' && (
+              <TrendIcon trend={vitals.temperature.trend} />
+            )}
+            <span
+              className={cn(digitClass, 'text-6xl', showDash ? dashClass : washedClass)}
+              style={tempColor ? { color: tempColor } : undefined}
+            >
+              {tempText}
+            </span>
           </div>
         </div>
       </div>

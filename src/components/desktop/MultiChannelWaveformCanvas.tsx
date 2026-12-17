@@ -230,7 +230,7 @@ const MultiChannelWaveformCanvas: React.FC<MultiChannelWaveformCanvasProps> = ({
       const traceTop = laneTop + padY;
 
       if (laneIdx > 0) {
-        ctx.strokeStyle = 'rgba(51, 65, 85, 0.55)';
+        ctx.strokeStyle = 'rgba(42, 49, 64, 0.4)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(0, laneTop);

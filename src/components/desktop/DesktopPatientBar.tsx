@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import useStore from '../../store/useStore';
 import { cn } from '../../utils/cn';
+import { uiGreenOn } from './uiGreen';
 import { openElectrodeGuide } from '../../lib/electrodeGuide';
 import { formatSessionClock } from '../../utils/fitnessMetrics';
 import { useFitnessSessionElapsed } from '../../hooks/useFitnessSessionElapsed';
@@ -99,13 +100,13 @@ const DesktopPatientBar: React.FC<DesktopPatientBarProps> = ({
           : 'OFFLINE';
 
   const statusColor = isViewingPast
-    ? 'text-amber-400'
+    ? 'text-slate-300'
     : freshness === 'DEMO'
-      ? 'text-amber-400'
+      ? 'text-amber-300'
       : patchLive
-        ? 'text-emerald-400'
+        ? 'text-[#39ff14]'
         : connectionStatus === 'Connecting'
-          ? 'text-amber-400'
+          ? 'text-slate-300'
           : 'text-rose-400';
 
   const patchLabel = patchLive
@@ -114,9 +115,9 @@ const DesktopPatientBar: React.FC<DesktopPatientBarProps> = ({
       ? 'Demo Stream'
       : 'Patch Disconnected';
   const patchColor = patchLive
-    ? 'text-emerald-400'
+    ? 'text-[#39ff14]'
     : freshness === 'DEMO'
-      ? 'text-amber-400'
+      ? 'text-amber-300'
       : 'text-rose-400';
 
   const sessionElapsed = useFitnessSessionElapsed();
@@ -147,7 +148,7 @@ const DesktopPatientBar: React.FC<DesktopPatientBarProps> = ({
   };
 
   const actionBtnClass =
-    'flex items-center justify-center gap-1.5 h-9 xl:h-10 px-2.5 xl:px-3.5 rounded-lg border border-slate-800 bg-slate-900/60 text-[10px] xl:text-[11px] font-bold uppercase tracking-wider text-slate-300 hover:text-white hover:border-slate-700 transition-colors';
+    'flex items-center justify-center gap-1.5 h-9 xl:h-10 px-2.5 xl:px-3.5 rounded-lg border border-[#2a3140] bg-[#0c0e14] text-[11px] xl:text-xs font-medium text-slate-400 hover:text-slate-200 transition-colors';
 
   const iconBtnClass =
     'h-9 w-9 xl:h-10 xl:w-10 flex items-center justify-center rounded-lg border transition-all shrink-0';
@@ -159,7 +160,7 @@ const DesktopPatientBar: React.FC<DesktopPatientBarProps> = ({
   const exportLabel = isFitness ? 'Export' : 'Export Data';
 
   return (
-    <header className="relative flex-shrink-0 border-b border-slate-800/80 bg-[#0a0a0f] z-20">
+    <header className="relative flex-shrink-0 border-b border-[#2a3140] bg-[#0a0a0f] z-20">
       <div className="px-3 xl:px-6 py-2.5 xl:py-3 flex items-center justify-between gap-2 xl:gap-4 min-h-[52px] xl:min-h-[56px]">
         {/* Left: identity + mode toggle */}
         <div className="flex items-center gap-2 xl:gap-5 min-w-0 z-10">
@@ -178,7 +179,7 @@ const DesktopPatientBar: React.FC<DesktopPatientBarProps> = ({
 
             {/* Compact status — shown when center status is hidden */}
             <div className="2xl:hidden flex items-center gap-1.5 min-w-0">
-              <span className={cn('text-[10px] font-bold uppercase tracking-wider truncate', statusColor)}>
+              <span className={cn('text-[10px] font-medium truncate', statusColor)}>
                 {statusLabel}
               </span>
               <span className="text-slate-700">·</span>
@@ -209,7 +210,7 @@ const DesktopPatientBar: React.FC<DesktopPatientBarProps> = ({
           </div>
 
           <div
-            className="flex-shrink-0 flex items-center h-9 xl:h-10 p-0.5 rounded-lg border border-slate-800 bg-slate-900/60"
+            className="flex-shrink-0 flex items-center h-9 xl:h-10 p-0.5 rounded-lg border border-[#2a3140] bg-[#0c0e14]"
             role="group"
             aria-label="Desktop layout mode"
           >
@@ -218,10 +219,10 @@ const DesktopPatientBar: React.FC<DesktopPatientBarProps> = ({
               onClick={() => setDesktopLayout('normal')}
               aria-pressed={!isFitness}
               className={cn(
-                'h-full px-2.5 xl:px-3.5 rounded-md text-[10px] xl:text-[11px] font-bold uppercase tracking-wider transition-colors',
+                'h-full px-2.5 xl:px-3.5 rounded-md text-[11px] xl:text-xs font-medium transition-colors',
                 !isFitness
-                  ? 'bg-teal-500/15 text-teal-300 border border-teal-500/40'
-                  : 'border border-transparent text-slate-500 hover:text-slate-200'
+                  ? uiGreenOn
+                  : 'border border-transparent text-slate-500 hover:text-slate-300'
               )}
             >
               Normal
@@ -231,10 +232,10 @@ const DesktopPatientBar: React.FC<DesktopPatientBarProps> = ({
               onClick={() => setDesktopLayout('fitness')}
               aria-pressed={isFitness}
               className={cn(
-                'h-full px-2.5 xl:px-3.5 rounded-md text-[10px] xl:text-[11px] font-bold uppercase tracking-wider transition-colors',
+                'h-full px-2.5 xl:px-3.5 rounded-md text-[11px] xl:text-xs font-medium transition-colors',
                 isFitness
-                  ? 'bg-teal-500/15 text-teal-300 border border-teal-500/40'
-                  : 'border border-transparent text-slate-500 hover:text-slate-200'
+                  ? uiGreenOn
+                  : 'border border-transparent text-slate-500 hover:text-slate-300'
               )}
             >
               Fitness
@@ -313,7 +314,7 @@ const DesktopPatientBar: React.FC<DesktopPatientBarProps> = ({
             onClick={onToggleCoach}
             className={cn(
               actionBtnClass,
-              coachOpen && 'border-teal-500/40 text-teal-300 hover:text-teal-200'
+              coachOpen && uiGreenOn
             )}
             title="AI Coach"
           >
@@ -331,8 +332,8 @@ const DesktopPatientBar: React.FC<DesktopPatientBarProps> = ({
             className={cn(
               iconBtnClass,
               notchFilterEnabled
-                ? 'bg-teal-500/20 border-teal-500/40 text-teal-400'
-                : 'bg-slate-900/60 border-slate-800 text-slate-500 hover:text-white'
+                ? uiGreenOn
+                : 'bg-[#0c0e14] border-[#2a3140] text-slate-500 hover:text-slate-300'
             )}
           >
             <Zap size={16} />
@@ -342,7 +343,7 @@ const DesktopPatientBar: React.FC<DesktopPatientBarProps> = ({
             onClick={() => setIsAdvancedMenuOpen(true)}
             className={cn(
               iconBtnClass,
-              'border-slate-800 bg-slate-900/60 text-slate-400 hover:text-white hover:border-slate-700'
+              'border-[#2a3140] bg-[#0c0e14] text-slate-500 hover:text-slate-300'
             )}
             title="Settings & menu"
           >
@@ -356,7 +357,7 @@ const DesktopPatientBar: React.FC<DesktopPatientBarProps> = ({
         <div className="flex flex-col items-center text-center gap-0.5">
           <span
             className={cn(
-              'text-sm font-bold uppercase tracking-[0.18em] leading-tight',
+              'text-[11px] font-medium leading-tight',
               statusColor
             )}
           >

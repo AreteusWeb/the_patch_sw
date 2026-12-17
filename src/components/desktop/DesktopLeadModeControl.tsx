@@ -1,10 +1,11 @@
 import { ChevronDown } from 'lucide-react';
 import useStore from '../../store/useStore';
 import { cn } from '../../utils/cn';
+import { uiGreenOn } from './uiGreen';
 import { desktopEcgChannels } from './desktopWaveformChannels';
 
 const segmentClass =
-  'h-full px-2.5 xl:px-3.5 rounded-md text-[10px] xl:text-[11px] font-bold uppercase tracking-wider transition-colors';
+  'h-full px-2.5 xl:px-3.5 rounded-md text-[11px] xl:text-xs font-medium transition-colors';
 
 /** View switch for the waveform strip. All on the left, Single beside the lead picker. */
 export default function DesktopLeadModeControl() {
@@ -18,7 +19,7 @@ export default function DesktopLeadModeControl() {
 
   return (
     <div
-      className="flex-shrink-0 flex items-center h-9 xl:h-10 p-0.5 rounded-lg border border-slate-800 bg-slate-900/60"
+      className="flex-shrink-0 flex items-center h-9 xl:h-10 p-0.5 rounded-lg border border-[#2a3140] bg-[#0c0e14]"
       role="group"
       aria-label="Lead view"
     >
@@ -29,8 +30,8 @@ export default function DesktopLeadModeControl() {
         className={cn(
           segmentClass,
           !single
-            ? 'bg-slate-700 text-white'
-            : 'text-slate-500 hover:text-slate-200'
+            ? uiGreenOn
+            : 'text-slate-500 hover:text-slate-300'
         )}
       >
         All
@@ -42,8 +43,8 @@ export default function DesktopLeadModeControl() {
         className={cn(
           segmentClass,
           single
-            ? 'bg-slate-700 text-white'
-            : 'text-slate-500 hover:text-slate-200'
+            ? uiGreenOn
+            : 'text-slate-500 hover:text-slate-300'
         )}
       >
         Single
@@ -62,7 +63,7 @@ export default function DesktopLeadModeControl() {
               </option>
             ))}
           </select>
-          <span className="text-[10px] xl:text-[11px] font-bold text-slate-200 flex items-center gap-1 uppercase tracking-wider pointer-events-none">
+          <span className="text-[11px] xl:text-xs font-medium text-slate-300 flex items-center gap-1 pointer-events-none">
             {leads[leadIndex]?.label ?? 'Lead I'}
             <ChevronDown size={12} className="opacity-50" />
           </span>

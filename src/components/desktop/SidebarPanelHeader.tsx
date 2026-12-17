@@ -13,7 +13,7 @@ const SidebarPanelHeader: React.FC<{
   staleAgeLabel?: string | null;
 }> = ({ title, freshness, staleAgeLabel }) => (
   <div className="px-4 pt-4 pb-3">
-    <h2 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 leading-none">
+    <h2 className="text-[13px] font-medium text-slate-400 leading-none">
       {title}
     </h2>
     <FreshnessStatusLine

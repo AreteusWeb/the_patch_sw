@@ -73,10 +73,10 @@ const SideMenu: React.FC<SideMenuProps> = ({ onOpenAiCoach }) => {
               {/* Header — same family as AI Coach */}
               <div className="flex items-center justify-between px-5 pt-4 pb-4 border-b border-slate-800/80 flex-shrink-0 gap-3">
                 <div className="min-w-0">
-                  <p className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-[0.22em]">
+                  <p className="text-[11px] font-medium text-[#6B7280]">
                     Signed in as
                   </p>
-                  <p className="text-base font-bold text-[#F5F5F5] mt-0.5 truncate leading-tight">
+                  <p className="text-base font-medium text-[#F5F5F5] mt-0.5 truncate leading-tight">
                     {displayName}
                   </p>
                 </div>
@@ -96,7 +96,7 @@ const SideMenu: React.FC<SideMenuProps> = ({ onOpenAiCoach }) => {
               {/* Nav */}
               <nav className="flex-1 overflow-y-auto scrollbar-hide px-5 py-5 flex flex-col gap-5">
                 <div>
-                  <p className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-[0.18em] mb-2 px-0.5">
+                  <p className="text-[13px] font-medium text-[#6B7280] mb-2 px-0.5">
                     Navigation
                   </p>
                   <div className="flex flex-col gap-1">
@@ -151,7 +151,7 @@ const SideMenu: React.FC<SideMenuProps> = ({ onOpenAiCoach }) => {
                 </div>
 
                 <div>
-                  <p className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-[0.18em] mb-2 px-0.5">
+                  <p className="text-[13px] font-medium text-[#6B7280] mb-2 px-0.5">
                     Session
                   </p>
                   <div className="flex flex-col gap-1">
@@ -170,15 +170,15 @@ const SideMenu: React.FC<SideMenuProps> = ({ onOpenAiCoach }) => {
                         className={cn(
                           'shrink-0 transition-colors',
                           notchFilterEnabled
-                            ? 'text-teal-400'
-                            : 'text-[#A0A0A8] group-hover:text-teal-400'
+                            ? 'text-[#78c46e]'
+                            : 'text-[#A0A0A8] group-hover:text-[#78c46e]'
                         )}
                       />
                       <span className="text-[13px] font-medium">60 Hz filter</span>
                       <span
                         className={cn(
-                          'ml-auto text-[10px] font-bold uppercase tracking-wider',
-                          notchFilterEnabled ? 'text-teal-400' : 'text-[#6B7280]'
+                          'ml-auto text-[13px] font-medium',
+                          notchFilterEnabled ? 'text-[#78c46e]' : 'text-[#6B7280]'
                         )}
                       >
                         {notchFilterEnabled ? 'On' : 'Off'}

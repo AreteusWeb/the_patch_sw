@@ -1,5 +1,6 @@
 import useStore from '../store/useStore';
 import { clearBpReading } from './bpReading';
+import { clearMockTemperature } from './mockVitals';
 import { clearMotion } from './motionReading';
 import { isMockPatchMac, stopMockPatchSignal } from './mockPatchSignal';
 import { sweepFeed } from './sweepFeed';
@@ -13,6 +14,7 @@ import { sweepFeed } from './sweepFeed';
 export function discardMockStoreReadings(): void {
   stopMockPatchSignal();
   clearBpReading();
+  clearMockTemperature();
   clearMotion();
   const store = useStore.getState();
   store.setHasRealData(false);

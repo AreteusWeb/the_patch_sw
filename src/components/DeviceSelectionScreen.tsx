@@ -197,10 +197,10 @@ export default function DeviceSelectionScreen() {
             <Activity size={20} className="hidden sm:block animate-pulse" />
           </div>
           <div className="flex flex-col">
-            <h1 className="text-base sm:text-xl font-black text-white tracking-[0.2em] uppercase leading-none">
+            <h1 className="text-base sm:text-xl font-medium text-white leading-none">
               Areteus
             </h1>
-            <span className="text-[8px] sm:text-[9px] font-bold text-teal-400 tracking-[0.35em] uppercase whitespace-nowrap mt-1 leading-none">
+            <span className="text-[11px] font-medium text-teal-400 whitespace-nowrap mt-1 leading-none">
               The Patch
             </span>
           </div>
@@ -212,7 +212,7 @@ export default function DeviceSelectionScreen() {
             void logout();
           }}
           title="Sign out"
-          className="flex items-center gap-1.5 border text-[10px] sm:text-xs font-bold uppercase tracking-wider px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shadow-md bg-slate-900/60 hover:bg-rose-500/10 border-slate-800/80 hover:border-rose-500/20 text-slate-400 hover:text-rose-400 active:scale-95"
+          className="flex items-center gap-1.5 border text-[11px] sm:text-xs font-medium px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shadow-md bg-slate-900/60 hover:bg-rose-500/10 border-slate-800/80 hover:border-rose-500/20 text-slate-400 hover:text-rose-400 active:scale-95"
         >
           <LogOut size={12} />
           Sign Out
@@ -226,7 +226,7 @@ export default function DeviceSelectionScreen() {
         <div className="flex items-start sm:items-center justify-between gap-3 pb-5 sm:pb-7 border-b border-slate-800/60">
           <div className="min-w-0">
             <div className="flex items-center gap-2.5">
-              <h2 className="text-xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-white uppercase bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-100 to-slate-400">
+              <h2 className="text-xl sm:text-3xl md:text-4xl font-medium text-white bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-100 to-slate-400">
                 My Devices
               </h2>
               <button
@@ -238,7 +238,7 @@ export default function DeviceSelectionScreen() {
                 <Plus size={16} strokeWidth={2.5} />
               </button>
             </div>
-            <p className="text-[10px] sm:text-xs text-slate-400 font-semibold tracking-wider mt-3 sm:mt-4 uppercase flex items-center gap-2">
+            <p className="text-[11px] sm:text-xs text-slate-400 font-medium mt-3 sm:mt-4 flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-teal-400" />
               Select a device to start monitoring
             </p>
@@ -246,7 +246,7 @@ export default function DeviceSelectionScreen() {
 
           <button
             onClick={() => setShowAddModal(true)}
-            className="hidden sm:flex items-center justify-center gap-1.5 bg-teal-500/15 hover:bg-teal-500/25 border border-teal-500/40 hover:border-teal-400/60 text-teal-300 hover:text-teal-200 font-bold px-3 py-2 rounded-xl transition-all text-[10px] uppercase tracking-widest active:scale-95 shrink-0"
+            className="hidden sm:flex items-center justify-center gap-1.5 bg-teal-500/15 hover:bg-teal-500/25 border border-teal-500/40 hover:border-teal-400/60 text-teal-300 hover:text-teal-200 font-medium px-3 py-2 rounded-xl transition-all text-[11px] active:scale-95 shrink-0"
           >
             <Plus size={13} strokeWidth={2.5} />
             Add Device
@@ -258,7 +258,7 @@ export default function DeviceSelectionScreen() {
           {loading ? (
             <div className="flex flex-col items-center gap-4 py-12 sm:py-20">
               <div className="w-8 h-8 border-2 border-teal-500/20 border-t-teal-400 rounded-full animate-spin" />
-              <p className="text-[9px] sm:text-[10px] text-slate-500 font-bold uppercase tracking-[0.25em]">
+              <p className="text-[11px] text-slate-500 font-medium">
                 Retrieving active devices...
               </p>
             </div>
@@ -267,13 +267,13 @@ export default function DeviceSelectionScreen() {
               <div className="w-11 h-11 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center mx-auto text-slate-500 mb-4">
                 <Cpu size={20} />
               </div>
-              <h3 className="text-sm sm:text-lg font-bold text-white uppercase tracking-wider">No Devices Configured</h3>
+              <h3 className="text-sm sm:text-lg font-medium text-white">No Devices Configured</h3>
               <p className="text-[11px] sm:text-xs text-slate-400 mt-2 leading-relaxed font-medium">
                 We couldn't find any devices linked to this account. Tap + to add one.
               </p>
               <button
                 onClick={() => setShowAddModal(true)}
-                className="mt-4 inline-flex items-center gap-1.5 bg-gradient-to-r from-teal-400 to-emerald-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-[10px] uppercase tracking-widest active:scale-95"
+                className="mt-4 inline-flex items-center gap-1.5 bg-gradient-to-r from-teal-400 to-emerald-400 text-slate-950 font-medium px-4 py-2.5 rounded-xl text-[11px] active:scale-95"
               >
                 <Plus size={14} strokeWidth={2.5} />
                 Add Device
@@ -301,12 +301,12 @@ export default function DeviceSelectionScreen() {
                           <div className="w-8 h-8 rounded-lg bg-teal-500/5 border border-teal-500/10 flex items-center justify-center text-teal-400 shrink-0">
                             <Cpu size={16} />
                           </div>
-                          <h4 className="text-sm font-bold text-white group-hover:text-teal-400 transition-colors truncate">
+                          <h4 className="text-sm font-medium text-white group-hover:text-teal-400 transition-colors truncate">
                             {device.name}
                           </h4>
                         </div>
 
-                        <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-950/80 border border-slate-800 text-[8px] sm:text-[9px] font-bold text-teal-400 shadow-inner uppercase tracking-wider shrink-0">
+                        <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-950/80 border border-slate-800 text-[11px] font-medium text-teal-400 shadow-inner shrink-0">
                           <span className="w-1.5 h-1.5 rounded-full bg-teal-400" />
                           Available
                         </span>
@@ -316,17 +316,17 @@ export default function DeviceSelectionScreen() {
                       {!isDeleting ? (
                         <div className="flex flex-col gap-2">
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="text-[8px] font-bold text-slate-500 uppercase tracking-widest shrink-0">
+                            <span className="text-[11px] font-medium text-slate-500 shrink-0">
                               MAC
                             </span>
-                            <code className="font-mono text-[10px] sm:text-[11px] font-semibold text-teal-300 bg-teal-950/30 border border-teal-800/30 px-1.5 py-0.5 rounded truncate">
+                            <code className="font-mono text-[11px] font-medium text-teal-300 bg-teal-950/30 border border-teal-800/30 px-1.5 py-0.5 rounded truncate">
                               {device.mac}
                             </code>
                           </div>
                           <div className="flex items-center gap-2">
                             <button
                               onClick={() => handleConnect(device.mac)}
-                              className="flex-1 h-11 bg-slate-950 hover:bg-slate-900 border border-slate-800 hover:border-teal-500/30 text-slate-200 hover:text-white font-bold px-3 rounded-lg text-[10px] uppercase tracking-widest transition-all active:scale-[0.98]"
+                              className="flex-1 h-11 bg-slate-950 hover:bg-slate-900 border border-slate-800 hover:border-teal-500/30 text-slate-200 hover:text-white font-medium px-3 rounded-lg text-[11px] transition-all active:scale-[0.98]"
                             >
                               Open Monitor
                             </button>
@@ -343,18 +343,18 @@ export default function DeviceSelectionScreen() {
                         </div>
                       ) : (
                         <div className="flex items-center gap-2 bg-rose-500/5 border border-rose-500/10 rounded-lg p-1.5 h-11">
-                          <p className="text-[8px] font-bold text-rose-400 uppercase tracking-wider pl-2 flex-grow">
+                          <p className="text-[11px] font-medium text-rose-400 pl-2 flex-grow">
                             Delete?
                           </p>
                           <button
                             onClick={() => handleDeleteDevice(device.mac)}
-                            className="bg-rose-500 hover:bg-rose-400 text-white font-bold px-3 py-1.5 rounded-md text-[8px] uppercase tracking-wider transition-colors"
+                            className="bg-rose-500 hover:bg-rose-400 text-white font-medium px-3 py-1.5 rounded-md text-[11px] transition-colors"
                           >
                             Confirm
                           </button>
                           <button
                             onClick={() => setConfirmDeleteMac(null)}
-                            className="bg-slate-900 border border-slate-800 text-slate-400 hover:text-white font-bold px-3 py-1.5 rounded-md text-[8px] uppercase tracking-wider transition-colors"
+                            className="bg-slate-900 border border-slate-800 text-slate-400 hover:text-white font-medium px-3 py-1.5 rounded-md text-[11px] transition-colors"
                           >
                             Cancel
                           </button>
@@ -364,7 +364,7 @@ export default function DeviceSelectionScreen() {
                   );
                 })}
               </div>
-              <p className="text-center text-[9px] text-slate-600 font-semibold uppercase tracking-[0.2em] mt-5 sm:mt-6">
+              <p className="text-center text-[11px] text-slate-600 font-medium mt-5 sm:mt-6">
                 Tap + to register another device
               </p>
             </div>
@@ -374,7 +374,7 @@ export default function DeviceSelectionScreen() {
 
       {/* ── FOOTER ───────────────────────────────────────────────────────────── */}
       <footer className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-6 text-center z-10 relative border-t border-slate-900/60">
-        <p className="text-[8px] sm:text-[9px] text-slate-600 font-bold uppercase tracking-[0.3em]">
+        <p className="text-[11px] text-slate-600 font-medium">
           &copy; {new Date().getFullYear()} Areteus Systems. ECG MONITORING LAYERS.
         </p>
       </footer>
@@ -404,8 +404,8 @@ export default function DeviceSelectionScreen() {
                   <Smartphone size={16} />
                 </div>
                 <div>
-                  <h3 className="text-base sm:text-lg font-bold text-white uppercase tracking-wide">Add Device</h3>
-                  <p className="text-[8px] sm:text-[9px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">
+                  <h3 className="text-base sm:text-lg font-medium text-white">Add Device</h3>
+                  <p className="text-[11px] text-slate-400 font-medium mt-0.5">
                     Register a new Patch monitor
                   </p>
                 </div>
@@ -415,7 +415,7 @@ export default function DeviceSelectionScreen() {
               <form onSubmit={handleAddDevice} className="space-y-3 sm:space-y-4">
                 {/* Device Name input */}
                 <div className="space-y-1.5">
-                  <label className="text-[8px] sm:text-[9px] font-bold text-slate-400 uppercase tracking-widest ml-1">
+                  <label className="text-[11px] font-medium text-slate-400 ml-1">
                     Device Name
                   </label>
                   <input
@@ -431,7 +431,7 @@ export default function DeviceSelectionScreen() {
 
                 {/* MAC Address input */}
                 <div className="space-y-1.5">
-                  <label className="text-[8px] sm:text-[9px] font-bold text-slate-400 uppercase tracking-widest ml-1">
+                  <label className="text-[11px] font-medium text-slate-400 ml-1">
                     MAC Address
                   </label>
                   <div className="relative group">
@@ -450,7 +450,7 @@ export default function DeviceSelectionScreen() {
                       className="w-full bg-slate-950/60 border border-slate-800 text-slate-250 text-xs sm:text-sm rounded-xl pl-10 sm:pl-11 pr-3 sm:pr-4 py-2.5 sm:py-3 focus:outline-none focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20 transition-all placeholder:text-slate-700 disabled:opacity-60 font-mono tracking-widest"
                     />
                   </div>
-                  <p className="text-[8px] text-slate-500 ml-1 tracking-wider uppercase font-medium">
+                  <p className="text-[11px] text-slate-500 ml-1 font-medium">
                     Enter the physical MAC address on your device label.
                   </p>
                 </div>
@@ -463,7 +463,7 @@ export default function DeviceSelectionScreen() {
                     className="bg-rose-500/10 border border-rose-500/20 rounded-xl px-4 py-3 flex items-start gap-2.5"
                   >
                     <AlertCircle size={15} className="text-rose-450 shrink-0 mt-0.5" />
-                    <p className="text-[9px] font-bold text-rose-400 uppercase tracking-wider">
+                    <p className="text-[11px] font-medium text-rose-400">
                       {modalError}
                     </p>
                   </motion.div>
@@ -473,7 +473,7 @@ export default function DeviceSelectionScreen() {
                 <button
                   type="submit"
                   disabled={modalLoading}
-                  className="w-full bg-gradient-to-r from-teal-400 to-emerald-400 hover:from-teal-300 hover:to-emerald-300 text-slate-950 font-bold py-3 sm:py-4 rounded-xl transition-all shadow-md shadow-teal-500/10 hover:shadow-teal-500/20 flex items-center justify-center gap-2 mt-4 sm:mt-6 text-[10px] sm:text-xs uppercase tracking-widest relative overflow-hidden disabled:opacity-50"
+                  className="w-full bg-gradient-to-r from-teal-400 to-emerald-400 hover:from-teal-300 hover:to-emerald-300 text-slate-950 font-medium py-3 sm:py-4 rounded-xl transition-all shadow-md shadow-teal-500/10 hover:shadow-teal-500/20 flex items-center justify-center gap-2 mt-4 sm:mt-6 text-[11px] sm:text-xs relative overflow-hidden disabled:opacity-50"
                 >
                   {modalLoading ? (
                     <div className="w-5 h-5 border-2 border-slate-950/30 border-t-slate-950 rounded-full animate-spin" />

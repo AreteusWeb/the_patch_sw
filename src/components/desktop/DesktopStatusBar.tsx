@@ -67,7 +67,7 @@ const DesktopStatusBar: React.FC<DesktopStatusBarProps> = ({
     : '—';
 
   return (
-    <footer className="flex-shrink-0 border-t border-slate-800/80 bg-[#0a0a0f]">
+    <footer className="flex-shrink-0 border-t border-[#2a3140] bg-[#0a0a0f]">
       <div className="px-6 py-2 flex items-center justify-between gap-4 text-[10px]">
         {isFitness ? (
           <div className="flex items-center gap-4 text-slate-500">

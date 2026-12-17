@@ -73,7 +73,7 @@ const FitnessLeftSidebar: React.FC<FitnessLeftSidebarProps> = ({ waveforms }) =>
           : 'Idle';
 
   return (
-    <aside className="hidden min-[1280px]:block w-56 flex-shrink-0 border-r border-slate-800/80 bg-slate-950/40 overflow-y-auto scrollbar-hide">
+    <aside className="hidden min-[1280px]:block w-56 flex-shrink-0 border-r border-[#2a3140] bg-[#0a0a0f] overflow-y-auto scrollbar-hide">
       <div className="px-4 py-3 flex items-center justify-between gap-2">
         <h2 className="text-[10px] font-bold uppercase tracking-[0.25em] text-slate-500">
           Key Metrics
@@ -86,7 +86,7 @@ const FitnessLeftSidebar: React.FC<FitnessLeftSidebarProps> = ({ waveforms }) =>
       </div>
 
       <div className="px-4 pb-4 flex flex-col gap-1">
-        <div className={cn('py-3 border-b border-slate-800/80 transition-opacity duration-300', dimmed && 'opacity-50')}>
+        <div className={cn('py-3 border-b border-[#2a3140]/40 transition-opacity duration-300', dimmed && 'opacity-50')}>
           <div className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1.5">
             Heart Rate
           </div>
@@ -124,7 +124,7 @@ const FitnessLeftSidebar: React.FC<FitnessLeftSidebarProps> = ({ waveforms }) =>
           <MiniSparkline data={waveforms[1]} color={zone.color} muted={dimmed} />
         </div>
 
-        <div className={cn('py-3 border-b border-slate-800/80 transition-opacity duration-300', dimmed && 'opacity-50')}>
+        <div className={cn('py-3 border-b border-[#2a3140]/40 transition-opacity duration-300', dimmed && 'opacity-50')}>
           <div className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1.5">
             SpO2
           </div>
@@ -150,7 +150,7 @@ const FitnessLeftSidebar: React.FC<FitnessLeftSidebarProps> = ({ waveforms }) =>
           )}
         </div>
 
-        <div className={cn('py-3 border-b border-slate-800/80 transition-opacity duration-300', dimmed && 'opacity-50')}>
+        <div className={cn('py-3 border-b border-[#2a3140]/40 transition-opacity duration-300', dimmed && 'opacity-50')}>
           <div className="mb-1.5 text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500">
             BP Trend
           </div>
@@ -172,7 +172,7 @@ const FitnessLeftSidebar: React.FC<FitnessLeftSidebarProps> = ({ waveforms }) =>
           </div>
         </div>
 
-        <div className={cn('py-3 border-b border-slate-800/80 transition-opacity duration-300', dimmed && 'opacity-50')}>
+        <div className={cn('py-3 border-b border-[#2a3140]/40 transition-opacity duration-300', dimmed && 'opacity-50')}>
           <div className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1.5">
             Respiration
           </div>

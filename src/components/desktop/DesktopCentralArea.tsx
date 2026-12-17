@@ -52,6 +52,7 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
   const advancedEcgMode = useStore(s => s.advancedEcgMode);
   const selectedLeadIndex = useStore(s => s.selectedLeadIndex);
   const channels = desktopChannelsForLeadView(advancedEcgMode, selectedLeadIndex);
+  const single = advancedEcgMode === 'Single';
 
   const paperGrid = ecgGridEnabled ? 'clinical' : 'off';
   const isLive = historyOffset === 0;
@@ -81,6 +82,137 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
     ? `${vitals.temperature.value}\u00B0C`
     : '--';
 
+  const traces = showSweep ? (
+    <MultiChannelSweepCanvas
+      channels={channels}
+      fill
+      minHeight={single ? 0 : 320}
+      frozen={!isLiveData}
+    />
+  ) : (
+    <MultiChannelWaveformCanvas
+      waveforms={waveforms}
+      channels={channels}
+      fill
+      minHeight={single ? 0 : 320}
+      fitParent={single}
+      paperGrid={paperGrid}
+      paperSpeed={ecgPaperSpeed}
+      gain={ecgGain}
+      frozen={!isLiveData}
+    />
+  );
+
+  const toolbar = (
+    <div className="flex items-center justify-between gap-3 flex-wrap">
+      <div className="flex items-center gap-3">
+        <DesktopLeadModeControl />
+      </div>
+      {SHOW_ECG_CONTROLS && <EcgPaperControls />}
+    </div>
+  );
+
+  const sensorReadouts = (SHOW_TEMPERATURE || SHOW_ACTIVITY_SELECTOR || SHOW_STEPS) ? (
+    <div className={cn(
+      'mt-2 flex-shrink-0 grid gap-2 text-[10px]',
+      [SHOW_TEMPERATURE, SHOW_ACTIVITY_SELECTOR || SHOW_STEPS]
+        .filter(Boolean).length === 2
+        ? 'grid-cols-2'
+        : 'grid-cols-1'
+    )}>
+      {SHOW_TEMPERATURE && (
+        <div className="px-2 py-1.5 rounded-lg border border-slate-800/80 bg-slate-950/40 text-slate-500">
+          Temp <span className="text-slate-300 tabular-nums">{tempDisplay}</span>
+        </div>
+      )}
+      {(SHOW_ACTIVITY_SELECTOR || SHOW_STEPS) && (
+        <div className="px-2 py-1.5 rounded-lg border border-slate-800/80 bg-slate-950/40 text-slate-500">
+          {SHOW_ACTIVITY_SELECTOR && (
+            <>Activity <span className="text-slate-300">{activity.activityType}</span></>
+          )}
+          {SHOW_ACTIVITY_SELECTOR && SHOW_STEPS && ' · '}
+          {SHOW_STEPS && (
+            <span className="text-slate-300">{activity.steps.toLocaleString()} steps</span>
+          )}
+        </div>
+      )}
+    </div>
+  ) : null;
+
+  const timeline = (
+    <div className="min-h-0 flex-shrink-0 border-t border-[#2a3140] bg-[#0a0a0f] px-4 py-3">
+      <PatchNoDataHint />
+      {single && sensorReadouts}
+      <div className="flex items-center gap-3">
+        <MockSignalButton className="h-8 xl:h-8" />
+        <button
+          onClick={() => handleSeek('back', 60)}
+          className="p-1.5 rounded border border-[#2a3140] bg-[#0c0e14] hover:text-slate-200 transition-colors"
+          title="1 min back"
+        >
+          <ChevronLeft size={16} className="text-slate-400" />
+        </button>
+
+        <div className="flex-1 flex flex-col gap-1">
+          <input
+            type="range"
+            min={-MAX_HISTORY_SECONDS}
+            max={0}
+            step={10}
+            value={-historyOffset}
+            onChange={(e) => setHistoryOffset(-parseInt(e.target.value))}
+            className="timeline-scrubber w-full"
+          />
+          <div className="flex items-center justify-between text-[10px] text-slate-500">
+            <span>Timeline</span>
+            <span className="tabular-nums">{timeRange}</span>
+          </div>
+        </div>
+
+        <button
+          onClick={() => handleSeek('forward', 60)}
+          className="p-1.5 rounded border border-[#2a3140] bg-[#0c0e14] hover:text-slate-200 transition-colors"
+          title="1 min forward"
+        >
+          <ChevronRight size={16} className="text-slate-400" />
+        </button>
+
+        <button
+          onClick={() => setHistoryOffset(0)}
+          title={isLive ? 'Showing now' : 'Back to live'}
+          className={cn(
+            'px-3 py-1.5 rounded-lg text-[11px] font-medium transition-all',
+            isLive
+              ? uiGreenOn
+              : 'bg-[#0c0e14] text-slate-400 border border-[#2a3140] hover:text-slate-200'
+          )}
+        >
+          {isLive ? 'Live' : 'Back'}
+        </button>
+      </div>
+    </div>
+  );
+
+  if (single) {
+    return (
+      <main
+        className="col-start-1 row-span-7 grid min-h-0 min-w-0 grid-rows-subgrid overflow-hidden bg-[#0a0a0f]"
+        style={{ gridTemplateRows: 'subgrid' }}
+      >
+        <div className="min-h-0 pl-4 pr-0 pt-3 pb-2">
+          {toolbar}
+        </div>
+        <div className="row-span-5 min-h-0 overflow-hidden bg-[#0a0a0f] pl-4 pr-0">
+          <div className="relative h-full min-h-0 overflow-hidden">
+            <MockDataBadge />
+            {traces}
+          </div>
+        </div>
+        {timeline}
+      </main>
+    );
+  }
+
   return (
     <main className="flex-1 min-w-0 flex flex-col bg-[#0a0a0f] overflow-hidden">
       <div className={cn(
@@ -88,11 +220,8 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
         ecgGridEnabled ? 'overflow-y-auto scrollbar-hide' : 'overflow-hidden'
       )}>
         <section className="flex flex-col flex-1 min-h-0">
-          <div className="flex items-center justify-between gap-3 mb-2 flex-wrap flex-shrink-0">
-            <div className="flex items-center gap-3">
-              <DesktopLeadModeControl />
-            </div>
-            {SHOW_ECG_CONTROLS && <EcgPaperControls />}
+          <div className="mb-2 flex-shrink-0">
+            {toolbar}
           </div>
 
           <div className={cn(
@@ -100,107 +229,14 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
             ecgGridEnabled ? 'flex-shrink-0' : 'flex-1 min-h-[320px]'
           )}>
             <MockDataBadge />
-            {showSweep ? (
-              <MultiChannelSweepCanvas
-                channels={channels}
-                fill
-                minHeight={320}
-                frozen={!isLiveData}
-              />
-            ) : (
-              <MultiChannelWaveformCanvas
-                waveforms={waveforms}
-                channels={channels}
-                fill
-                minHeight={320}
-                paperGrid={paperGrid}
-                paperSpeed={ecgPaperSpeed}
-                gain={ecgGain}
-                frozen={!isLiveData}
-              />
-            )}
+            {traces}
           </div>
 
-          {/* Non-waveform sensors — numeric only until hardware sends traces */}
-          {(SHOW_TEMPERATURE || SHOW_ACTIVITY_SELECTOR || SHOW_STEPS) && (
-          <div className={cn(
-            'mt-2 flex-shrink-0 grid gap-2 text-[10px]',
-            [SHOW_TEMPERATURE, SHOW_ACTIVITY_SELECTOR || SHOW_STEPS]
-              .filter(Boolean).length === 2
-              ? 'grid-cols-2'
-              : 'grid-cols-1'
-          )}>
-            {SHOW_TEMPERATURE && (
-              <div className="px-2 py-1.5 rounded-lg border border-slate-800/80 bg-slate-950/40 text-slate-500">
-                Temp <span className="text-slate-300 tabular-nums">{tempDisplay}</span>
-              </div>
-            )}
-            {(SHOW_ACTIVITY_SELECTOR || SHOW_STEPS) && (
-              <div className="px-2 py-1.5 rounded-lg border border-slate-800/80 bg-slate-950/40 text-slate-500">
-                {SHOW_ACTIVITY_SELECTOR && (
-                  <>Activity <span className="text-slate-300">{activity.activityType}</span></>
-                )}
-                {SHOW_ACTIVITY_SELECTOR && SHOW_STEPS && ' · '}
-                {SHOW_STEPS && (
-                  <span className="text-slate-300">{activity.steps.toLocaleString()} steps</span>
-                )}
-              </div>
-            )}
-          </div>
-          )}
+          {sensorReadouts}
         </section>
       </div>
 
-      <div className="flex-shrink-0 border-t border-[#2a3140] bg-[#0a0a0f] px-4 py-3">
-        <PatchNoDataHint />
-        <div className="flex items-center gap-3">
-          <MockSignalButton className="h-8 xl:h-8" />
-          <button
-            onClick={() => handleSeek('back', 60)}
-            className="p-1.5 rounded border border-[#2a3140] bg-[#0c0e14] hover:text-slate-200 transition-colors"
-            title="1 min back"
-          >
-            <ChevronLeft size={16} className="text-slate-400" />
-          </button>
-
-          <div className="flex-1 flex flex-col gap-1">
-            <input
-              type="range"
-              min={-MAX_HISTORY_SECONDS}
-              max={0}
-              step={10}
-              value={-historyOffset}
-              onChange={(e) => setHistoryOffset(-parseInt(e.target.value))}
-              className="timeline-scrubber w-full"
-            />
-            <div className="flex items-center justify-between text-[10px] text-slate-500">
-              <span>Timeline</span>
-              <span className="tabular-nums">{timeRange}</span>
-            </div>
-          </div>
-
-          <button
-            onClick={() => handleSeek('forward', 60)}
-            className="p-1.5 rounded border border-[#2a3140] bg-[#0c0e14] hover:text-slate-200 transition-colors"
-            title="1 min forward"
-          >
-            <ChevronRight size={16} className="text-slate-400" />
-          </button>
-
-          <button
-            onClick={() => setHistoryOffset(0)}
-            title={isLive ? 'Showing now' : 'Back to live'}
-            className={cn(
-              'px-3 py-1.5 rounded-lg text-[11px] font-medium transition-all',
-              isLive
-                ? uiGreenOn
-                : 'bg-[#0c0e14] text-slate-400 border border-[#2a3140] hover:text-slate-200'
-            )}
-          >
-            {isLive ? 'Live' : 'Back'}
-          </button>
-        </div>
-      </div>
+      {timeline}
     </main>
   );
 };

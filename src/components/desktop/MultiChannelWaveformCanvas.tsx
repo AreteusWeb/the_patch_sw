@@ -28,6 +28,8 @@ interface MultiChannelWaveformCanvasProps {
   labelWidth?: number;
   /** When true (STALE / DEMO / NO_DATA), mute colors and stop looking "live". */
   frozen?: boolean;
+  /** Use the parent box height so each lane stays locked to a shared row. */
+  fitParent?: boolean;
 }
 
 function samplesForChannel(ch: DesktopWaveformChannel, waveforms: number[][]): number[] {
@@ -160,6 +162,7 @@ const MultiChannelWaveformCanvas: React.FC<MultiChannelWaveformCanvasProps> = ({
   gain = 10,
   labelWidth = 72,
   frozen = false,
+  fitParent = false,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -175,7 +178,8 @@ const MultiChannelWaveformCanvas: React.FC<MultiChannelWaveformCanvasProps> = ({
   const nonEcgLaneCount = channels.length - ecgLaneCount;
 
   const resolveDisplayHeight = useCallback((rectHeight: number, traceWidth: number, samplesVisible: number) => {
-    const base = fill ? Math.max(minHeight, Math.floor(rectHeight)) : Math.max(1, Math.floor(height));
+    const base = fill ? Math.max(fitParent ? 0 : minHeight, Math.floor(rectHeight)) : Math.max(1, Math.floor(height));
+    if (fitParent) return Math.max(1, Math.floor(rectHeight));
     if (!usePaper || !fill) return base;
 
     const paperMin = multiLanePaperMinHeightPx(
@@ -187,7 +191,7 @@ const MultiChannelWaveformCanvas: React.FC<MultiChannelWaveformCanvasProps> = ({
       nonEcgLaneCount
     );
     return Math.max(base, paperMin);
-  }, [fill, minHeight, height, usePaper, paperSpeed, gain, ecgLaneCount, nonEcgLaneCount]);
+  }, [fill, fitParent, minHeight, height, usePaper, paperSpeed, gain, ecgLaneCount, nonEcgLaneCount]);
 
   const draw = useCallback(() => {
     const canvas = canvasRef.current;
@@ -412,14 +416,14 @@ const MultiChannelWaveformCanvas: React.FC<MultiChannelWaveformCanvasProps> = ({
     return () => ro.disconnect();
   }, [draw]);
 
-  const resolvedHeight = usePaper && fill
+  const resolvedHeight = usePaper && fill && !fitParent
     ? (layoutHeight ?? minHeight)
     : undefined;
 
   return (
     <div
       ref={wrapRef}
-      className={`relative w-full overflow-hidden bg-[#0a0a0f]${fill && !usePaper ? ' h-full' : ''}`}
+      className={`relative w-full overflow-hidden bg-[#0a0a0f]${fill && (!usePaper || fitParent) ? ' h-full' : ''}`}
       style={
         resolvedHeight != null
           ? { height: resolvedHeight, minHeight: resolvedHeight }

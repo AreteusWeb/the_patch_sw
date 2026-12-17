@@ -6,9 +6,9 @@
 export const ECG_TRACE_COLOR = '#22ff88';
 export const PPG_TRACE_COLOR = '#22e7ff';
 export const RESP_TRACE_COLOR = '#ffe14a';
-/** Systolic. Diastolic is drawn in the same lane, a step lighter. */
-export const BP_TRACE_COLOR = '#fbbf24';
-export const BP_DIA_TRACE_COLOR = '#fcd34d';
+/** Same white as the BP number. Diastolic sits in the lower half of the lane. */
+export const BP_TRACE_COLOR = '#ffffff';
+export const BP_DIA_TRACE_COLOR = '#ffffff';
 /** Magnitude of the mock accelerometer. Not an alarm color. */
 export const MOTION_TRACE_COLOR = '#c4b5fd';
 

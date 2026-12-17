@@ -70,6 +70,7 @@ const DesktopLeftSidebar: React.FC<DesktopLeftSidebarProps> = () => {
   const vitals = useStore(s => s.vitals);
   const activity = useStore(s => s.activity);
   const bpValue = vitals.bloodPressure.value;
+  const single = useStore(s => s.advancedEcgMode) === 'Single';
   const { freshness } = useDataFreshness();
   const showDash = freshness === 'NO_DATA';
   const washed = freshness === 'STALE';
@@ -93,142 +94,181 @@ const DesktopLeftSidebar: React.FC<DesktopLeftSidebarProps> = () => {
   const tempText = showDash ? '--' : String(vitals.temperature.value);
 
   const digitClass = 'font-bold tabular-nums leading-none tracking-tight';
+  const ecgSize = single ? 'text-[clamp(2.75rem,5.2vh,5.25rem)]' : 'text-[5.25rem]';
+  const spo2Size = single ? 'text-[clamp(2.5rem,4.6vh,4.5rem)]' : 'text-7xl';
+  const midSize = single ? 'text-[clamp(2.25rem,4.2vh,3.75rem)]' : 'text-6xl';
+  const bpSize = single ? 'text-[clamp(1.75rem,3.6vh,3rem)]' : 'text-5xl';
+  const meanSize = single ? 'text-[clamp(1.25rem,2.4vh,1.875rem)]' : 'text-3xl';
   const washedClass = washed ? 'text-slate-400' : '';
   const dashClass = 'text-slate-600';
+
+  const ecgCell = (
+    <div className={cn('flex min-h-0 overflow-hidden border-b px-2.5 py-1.5', single ? 'h-full' : 'flex-[1.45]', CELL, washed && 'opacity-50')}>
+      <div
+        className="flex flex-col justify-start pt-0.5 leading-none font-bold"
+        style={{ color: ECG_COLOR }}
+      >
+        <span className="text-[17px] tracking-wide">ECG</span>
+        <span className="text-[13px] font-semibold mt-0.5">bpm</span>
+      </div>
+      <div className="flex flex-1 items-center justify-end gap-1 min-w-0">
+        {!showDash && vitals.heartRate.trend !== 'stable' && (
+          <TrendIcon trend={vitals.heartRate.trend} size={18} />
+        )}
+        <span
+          className={cn(digitClass, ecgSize, showDash ? dashClass : washedClass)}
+          style={hrColor ? { color: hrColor } : undefined}
+        >
+          {showDash ? '--' : vitals.heartRate.value}
+        </span>
+      </div>
+    </div>
+  );
+
+  const respCell = (
+    <div className={cn('flex min-h-0 h-full flex-col overflow-hidden px-2.5 py-1.5', single ? 'border-b' : 'border-r', CELL, washed && 'opacity-50')}>
+      <div className="text-[17px] font-bold leading-none tracking-wide" style={{ color: RESP_COLOR }}>
+        RESP
+      </div>
+      <div className="flex flex-1 items-center justify-end gap-1">
+        {!showDash && vitals.respirationRate.trend !== 'stable' && (
+          <TrendIcon trend={vitals.respirationRate.trend} />
+        )}
+        <span
+          className={cn(digitClass, midSize, showDash ? dashClass : washedClass)}
+          style={respColor ? { color: respColor } : undefined}
+        >
+          {showDash ? '--' : vitals.respirationRate.value}
+        </span>
+      </div>
+    </div>
+  );
+
+  const tempCell = (
+    <div className={cn('flex min-h-0 h-full flex-col overflow-hidden px-2.5 py-1.5', washed && 'opacity-50')}>
+      <div className="text-[17px] font-bold leading-none tracking-wide text-white">
+        TEMP
+      </div>
+      <div className="flex flex-1 items-center justify-end gap-1">
+        {!showDash && vitals.temperature.trend !== 'stable' && (
+          <TrendIcon trend={vitals.temperature.trend} />
+        )}
+        <span
+          className={cn(digitClass, midSize, showDash ? dashClass : washedClass)}
+          style={tempColor ? { color: tempColor } : undefined}
+        >
+          {tempText}
+        </span>
+      </div>
+    </div>
+  );
+
+  const spo2Cell = (
+    <div className={cn('flex min-h-0 overflow-hidden border-b px-2.5 py-1.5', single ? 'h-full' : 'flex-[1.15]', CELL, washed && 'opacity-50')}>
+      <div className="flex flex-1 flex-col min-w-0">
+        <div className="text-[17px] font-bold leading-none tracking-wide" style={{ color: SPO2_COLOR }}>
+          SpO2
+        </div>
+        <div className="flex flex-1 items-center justify-end gap-1">
+          {!showDash && vitals.spo2.trend !== 'stable' && (
+            <TrendIcon trend={vitals.spo2.trend} size={16} />
+          )}
+          <span
+            className={cn(digitClass, spo2Size, showDash ? dashClass : washedClass)}
+            style={spo2Color ? { color: spo2Color } : undefined}
+          >
+            {showDash ? '--' : vitals.spo2.value}
+          </span>
+        </div>
+      </div>
+      <div className="flex flex-col items-center justify-end gap-1 pl-3 pb-1">
+        <span className="text-[12px] font-bold leading-none" style={{ color: SPO2_COLOR }}>%</span>
+        <Spo2Bar
+          percent={spo2Percent}
+          color={spo2Color ?? SPO2_COLOR}
+          empty={showDash}
+        />
+      </div>
+    </div>
+  );
+
+  const bpCell = (
+    <div className={cn('flex min-h-0 flex-col overflow-hidden px-2.5 py-1.5', single ? 'h-full border-b' : 'flex-1', single && CELL, washed && 'opacity-50')}>
+      <div className="flex items-start justify-between">
+        <span className="text-[17px] font-bold leading-none tracking-wide text-white">BP</span>
+        <span className="text-[11px] font-semibold leading-none text-slate-300">mmHg</span>
+      </div>
+      <div className="flex flex-1 items-center justify-end gap-2 min-w-0">
+        {!bpDash && vitals.bloodPressure.trend !== 'stable' && (
+          <TrendIcon trend={vitals.bloodPressure.trend} size={16} />
+        )}
+        <span
+          className={cn(digitClass, bpSize, bpDash ? dashClass : washedClass)}
+          style={bpDigit ? { color: bpDigit } : undefined}
+        >
+          {bpDash ? '---/---' : `${sys}/${dia}`}
+        </span>
+        <span
+          className={cn(digitClass, meanSize, 'pb-0.5', bpDash ? dashClass : washedClass)}
+          style={bpDigit ? { color: bpDigit } : undefined}
+        >
+          {bpDash ? '' : `(${mean})`}
+        </span>
+      </div>
+    </div>
+  );
+
+  const activityCell = (SHOW_ACTIVITY_SELECTOR || SHOW_STEPS) ? (
+    <div className={cn('flex-shrink-0 border-t px-2.5 py-2', CELL, washed && 'opacity-50')}>
+      {SHOW_ACTIVITY_SELECTOR && (
+        <>
+          <div className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1">
+            Activity
+          </div>
+          <div className="text-sm text-white font-medium">{activity.activityType}</div>
+        </>
+      )}
+      {SHOW_STEPS && (
+        <div className="text-[10px] text-slate-500 mt-0.5">
+          {activity.steps.toLocaleString()} steps
+        </div>
+      )}
+    </div>
+  ) : null;
+
+  if (single) {
+    return (
+      <aside
+        className={cn(
+          'col-start-2 row-span-7 hidden min-h-0 min-w-0 grid-rows-subgrid overflow-hidden bg-[#0a0a0f] min-[1280px]:grid',
+          'border-l border-[#2a3140]',
+        )}
+        style={{ gridTemplateRows: 'subgrid' }}
+      >
+        <div className="min-h-0" />
+        {ecgCell}
+        {spo2Cell}
+        {respCell}
+        {bpCell}
+        {tempCell}
+        <div className="min-h-0">{activityCell}</div>
+      </aside>
+    );
+  }
 
   return (
     <aside className={cn(
       'hidden min-[1280px]:flex w-[300px] flex-shrink-0 h-full min-h-0 flex-col bg-[#0a0a0f] overflow-hidden',
       'border-l border-[#2a3140]',
     )}>
-      {/* ECG — largest cell, label stacked at the left, number filling the rest */}
-      <div className={cn('flex flex-[1.45] min-h-0 border-b px-2.5 py-1.5', CELL, washed && 'opacity-50')}>
-        <div
-          className="flex flex-col justify-start pt-0.5 leading-none font-bold"
-          style={{ color: ECG_COLOR }}
-        >
-          <span className="text-[17px] tracking-wide">ECG</span>
-          <span className="text-[13px] font-semibold mt-0.5">bpm</span>
-        </div>
-        <div className="flex flex-1 items-center justify-end gap-1 min-w-0">
-          {!showDash && vitals.heartRate.trend !== 'stable' && (
-            <TrendIcon trend={vitals.heartRate.trend} size={18} />
-          )}
-          <span
-            className={cn(digitClass, 'text-[5.25rem]', showDash ? dashClass : washedClass)}
-            style={hrColor ? { color: hrColor } : undefined}
-          >
-            {showDash ? '--' : vitals.heartRate.value}
-          </span>
-        </div>
+      {ecgCell}
+      <div className={cn('grid min-h-0 flex-1 grid-cols-2 border-b', CELL)}>
+        {respCell}
+        {tempCell}
       </div>
-
-      {/* RESP | TEMP — one row, split down the middle */}
-      <div className={cn('grid flex-1 min-h-0 grid-cols-2 border-b', CELL, washed && 'opacity-50')}>
-        <div className={cn('flex flex-col px-2.5 py-1.5 border-r min-h-0', CELL)}>
-          <div className="text-[17px] font-bold leading-none tracking-wide" style={{ color: RESP_COLOR }}>
-            RESP
-          </div>
-          <div className="flex flex-1 items-center justify-end gap-1">
-            {!showDash && vitals.respirationRate.trend !== 'stable' && (
-              <TrendIcon trend={vitals.respirationRate.trend} />
-            )}
-            <span
-              className={cn(digitClass, 'text-6xl', showDash ? dashClass : washedClass)}
-              style={respColor ? { color: respColor } : undefined}
-            >
-              {showDash ? '--' : vitals.respirationRate.value}
-            </span>
-          </div>
-        </div>
-        <div className="flex flex-col px-2.5 py-1.5 min-h-0">
-          <div className="text-[17px] font-bold leading-none tracking-wide text-white">
-            TEMP
-          </div>
-          <div className="flex flex-1 items-center justify-end gap-1">
-            {!showDash && vitals.temperature.trend !== 'stable' && (
-              <TrendIcon trend={vitals.temperature.trend} />
-            )}
-            <span
-              className={cn(digitClass, 'text-6xl', showDash ? dashClass : washedClass)}
-              style={tempColor ? { color: tempColor } : undefined}
-            >
-              {tempText}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* SpO2 — number left, % and the short bar on the right */}
-      <div className={cn('flex flex-[1.15] min-h-0 border-b px-2.5 py-1.5', CELL, washed && 'opacity-50')}>
-        <div className="flex flex-1 flex-col min-w-0">
-          <div className="text-[17px] font-bold leading-none tracking-wide" style={{ color: SPO2_COLOR }}>
-            SpO2
-          </div>
-          <div className="flex flex-1 items-center justify-end gap-1">
-            {!showDash && vitals.spo2.trend !== 'stable' && (
-              <TrendIcon trend={vitals.spo2.trend} size={16} />
-            )}
-            <span
-              className={cn(digitClass, 'text-7xl', showDash ? dashClass : washedClass)}
-              style={spo2Color ? { color: spo2Color } : undefined}
-            >
-              {showDash ? '--' : vitals.spo2.value}
-            </span>
-          </div>
-        </div>
-        <div className="flex flex-col items-center justify-end gap-1 pl-3 pb-1">
-          <span className="text-[12px] font-bold leading-none" style={{ color: SPO2_COLOR }}>%</span>
-          <Spo2Bar
-            percent={spo2Percent}
-            color={spo2Color ?? SPO2_COLOR}
-            empty={showDash}
-          />
-        </div>
-      </div>
-
-      {/* BP — sys/dia large, mean in parentheses, unit on the label row */}
-      <div className={cn('flex flex-1 min-h-0 flex-col px-2.5 py-1.5', washed && 'opacity-50')}>
-        <div className="flex items-start justify-between">
-          <span className="text-[17px] font-bold leading-none tracking-wide text-white">BP</span>
-          <span className="text-[11px] font-semibold leading-none text-slate-300">mmHg</span>
-        </div>
-        <div className="flex flex-1 items-center justify-end gap-2 min-w-0">
-          {!bpDash && vitals.bloodPressure.trend !== 'stable' && (
-            <TrendIcon trend={vitals.bloodPressure.trend} size={16} />
-          )}
-          <span
-            className={cn(digitClass, 'text-5xl', bpDash ? dashClass : washedClass)}
-            style={bpDigit ? { color: bpDigit } : undefined}
-          >
-            {bpDash ? '---/---' : `${sys}/${dia}`}
-          </span>
-          <span
-            className={cn(digitClass, 'text-3xl pb-0.5', bpDash ? dashClass : washedClass)}
-            style={bpDigit ? { color: bpDigit } : undefined}
-          >
-            {bpDash ? '' : `(${mean})`}
-          </span>
-        </div>
-      </div>
-
-      {(SHOW_ACTIVITY_SELECTOR || SHOW_STEPS) && (
-        <div className={cn('flex-shrink-0 border-t px-2.5 py-2', CELL, washed && 'opacity-50')}>
-          {SHOW_ACTIVITY_SELECTOR && (
-            <>
-              <div className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1">
-                Activity
-              </div>
-              <div className="text-sm text-white font-medium">{activity.activityType}</div>
-            </>
-          )}
-          {SHOW_STEPS && (
-            <div className="text-[10px] text-slate-500 mt-0.5">
-              {activity.steps.toLocaleString()} steps
-            </div>
-          )}
-        </div>
-      )}
+      {spo2Cell}
+      {bpCell}
+      {activityCell}
     </aside>
   );
 };

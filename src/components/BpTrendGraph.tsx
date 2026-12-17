@@ -10,10 +10,10 @@ import {
   cursorTimeMs,
   sweepX,
 } from '../lib/sweepGeometry';
-import { TRACE_LINE_WIDTH } from '../lib/waveformTraceStyle';
+import { BP_TRACE_COLOR, TRACE_LINE_WIDTH } from '../lib/waveformTraceStyle';
 import { cn } from '../utils/cn';
 
-const SYS_COLOR = '#fbbf24';
+const SYS_COLOR = BP_TRACE_COLOR;
 const MUTED = '#64748b';
 
 /**

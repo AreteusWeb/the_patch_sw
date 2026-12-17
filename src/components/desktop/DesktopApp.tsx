@@ -38,7 +38,9 @@ export default function DesktopApp() {
   useTrainingSessionPersistence();
   useTrainingLoadSync();
   const desktopLayout = useStore(s => s.desktopLayout);
+  const advancedEcgMode = useStore(s => s.advancedEcgMode);
   const isFitness = desktopLayout === 'fitness';
+  const alignWithGraph = !isFitness && advancedEcgMode === 'Single';
   const [coachOpen, setCoachOpen] = useState(false);
   useEffect(() => () => stopMockPatchSignal(), []);
 
@@ -47,6 +49,14 @@ export default function DesktopApp() {
       <FitnessLeftSidebar waveforms={waveforms} />
       <FitnessCentralArea waveforms={waveforms} />
       <FitnessRightSidebar vitalsTrend={vitalsTrend} insights={insights} />
+    </>
+  ) : alignWithGraph ? (
+    <>
+      <div className="grid h-full min-h-0 min-w-0 flex-1 grid-cols-1 min-[1280px]:grid-cols-[minmax(0,1fr)_300px] grid-rows-[auto_1fr_1fr_1fr_1fr_1fr_auto]">
+        <DesktopCentralArea waveforms={waveforms} bufferedSeconds={bufferedSeconds} />
+        <DesktopLeftSidebar vitalsTrend={vitalsTrend} />
+      </div>
+      <DesktopRightSidebar vitalsTrend={vitalsTrend} insights={insights} />
     </>
   ) : (
     <>

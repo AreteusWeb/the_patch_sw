@@ -86,7 +86,7 @@ const FitnessLeftSidebar: React.FC<FitnessLeftSidebarProps> = ({ waveforms }) =>
       </div>
 
       <div className="px-4 pb-4 flex flex-col gap-1">
-        <div className={cn('py-3 border-b border-slate-800/60 transition-opacity duration-300', dimmed && 'opacity-50')}>
+        <div className={cn('py-3 border-b border-slate-800/80 transition-opacity duration-300', dimmed && 'opacity-50')}>
           <div className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1.5">
             Heart Rate
           </div>
@@ -124,7 +124,7 @@ const FitnessLeftSidebar: React.FC<FitnessLeftSidebarProps> = ({ waveforms }) =>
           <MiniSparkline data={waveforms[1]} color={zone.color} muted={dimmed} />
         </div>
 
-        <div className={cn('py-3 border-b border-slate-800/60 transition-opacity duration-300', dimmed && 'opacity-50')}>
+        <div className={cn('py-3 border-b border-slate-800/80 transition-opacity duration-300', dimmed && 'opacity-50')}>
           <div className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1.5">
             SpO2
           </div>
@@ -150,7 +150,7 @@ const FitnessLeftSidebar: React.FC<FitnessLeftSidebarProps> = ({ waveforms }) =>
           )}
         </div>
 
-        <div className={cn('py-3 border-b border-slate-800/60 transition-opacity duration-300', dimmed && 'opacity-50')}>
+        <div className={cn('py-3 border-b border-slate-800/80 transition-opacity duration-300', dimmed && 'opacity-50')}>
           <div className="mb-1.5 text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500">
             BP Trend
           </div>
@@ -172,7 +172,7 @@ const FitnessLeftSidebar: React.FC<FitnessLeftSidebarProps> = ({ waveforms }) =>
           </div>
         </div>
 
-        <div className={cn('py-3 border-b border-slate-800/60 transition-opacity duration-300', dimmed && 'opacity-50')}>
+        <div className={cn('py-3 border-b border-slate-800/80 transition-opacity duration-300', dimmed && 'opacity-50')}>
           <div className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1.5">
             Respiration
           </div>

@@ -81,9 +81,9 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
     : '--';
 
   return (
-    <main className="flex-1 min-w-0 flex flex-col bg-black overflow-hidden">
+    <main className="flex-1 min-w-0 flex flex-col bg-[#0a0a0f] overflow-hidden">
       <div className={cn(
-        'flex-1 min-h-0 px-4 py-3 flex flex-col gap-3',
+        'flex-1 min-h-0 pl-4 pr-0 py-3 flex flex-col gap-3',
         ecgGridEnabled ? 'overflow-y-auto scrollbar-hide' : 'overflow-hidden'
       )}>
         <section className="flex flex-col flex-1 min-h-0">
@@ -95,7 +95,7 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
           </div>
 
           <div className={cn(
-            'relative rounded-xl border border-white/5 overflow-hidden bg-[#0a0a0f]',
+            'relative overflow-hidden bg-[#0a0a0f]',
             ecgGridEnabled ? 'flex-shrink-0' : 'flex-1 min-h-[320px]'
           )}>
             <MockDataBadge />
@@ -150,7 +150,7 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
         </section>
       </div>
 
-      <div className="flex-shrink-0 border-t border-slate-800/80 bg-slate-950/60 px-4 py-3">
+      <div className="flex-shrink-0 border-t border-slate-800/80 bg-[#0a0a0f] px-4 py-3">
         <PatchNoDataHint />
         <div className="flex items-center gap-3">
           <MockSignalButton className="h-8 xl:h-8" />

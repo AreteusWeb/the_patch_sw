@@ -57,7 +57,7 @@ export default function DesktopApp() {
   );
 
   return (
-    <div className="h-screen bg-black text-slate-100 font-sans selection:bg-teal-500/30 overflow-hidden flex flex-col">
+    <div className="h-screen bg-[#0a0a0f] text-slate-100 font-sans selection:bg-teal-500/30 overflow-hidden flex flex-col">
       <DesktopPatientBar
         coachOpen={coachOpen}
         onToggleCoach={() => setCoachOpen((v) => !v)}

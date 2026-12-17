@@ -159,7 +159,7 @@ const DesktopPatientBar: React.FC<DesktopPatientBarProps> = ({
   const exportLabel = isFitness ? 'Export' : 'Export Data';
 
   return (
-    <header className="relative flex-shrink-0 border-b border-slate-800/80 bg-slate-950/60 backdrop-blur-md z-20">
+    <header className="relative flex-shrink-0 border-b border-slate-800/80 bg-[#0a0a0f] z-20">
       <div className="px-3 xl:px-6 py-2.5 xl:py-3 flex items-center justify-between gap-2 xl:gap-4 min-h-[52px] xl:min-h-[56px]">
         {/* Left: identity + mode toggle */}
         <div className="flex items-center gap-2 xl:gap-5 min-w-0 z-10">

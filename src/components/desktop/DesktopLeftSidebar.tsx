@@ -4,34 +4,34 @@ import useStore from '../../store/useStore';
 import { cn } from '../../utils/cn';
 import type { VitalStatus } from '../../types';
 import { useDataFreshness } from '../../hooks/useDataFreshness';
-import DataFreshnessBadge from '../DataFreshnessBadge';
 import {
   SHOW_ACTIVITY_SELECTOR,
   SHOW_STEPS,
-  SHOW_TEMPERATURE,
 } from '../../lib/appConfig';
-import {
-  buildTrendBuckets,
-  formatTrendSpan,
-  QUICK_VITALS_TREND_BARS,
-  QUICK_VITALS_TREND_WINDOW_SEC,
-  type VitalsTrend,
-} from '../../lib/vitalsTrend';
-import VitalTrendBars from './VitalTrendBars';
+import type { VitalsTrend } from '../../lib/vitalsTrend';
 
 const ALARM_MODERATE = '#fb923c';
 const ALARM_CRITICAL = '#fb7185';
 
-/** Trace color when the reading is in range. Orange, then red, when it is not. */
+/** Bedside parameter colors. Alarm orange, then red, replaces the digit only. */
+const ECG_COLOR = '#39ff14';
+const RESP_COLOR = '#ffe14a';
+const TEMP_COLOR = '#f4f4f5';
+const SPO2_COLOR = '#22e7ff';
+const BP_COLOR = '#ffffff';
+
+/** Light rules only between the number cells. */
+const CELL = 'border-white/80';
+
 function numberColor(
-  trace: string | undefined,
+  trace: string,
   severity: VitalStatus['severity'],
   inactive: boolean,
 ): string | undefined {
   if (inactive) return undefined;
   if (severity === 'critical') return ALARM_CRITICAL;
   if (severity === 'moderate') return ALARM_MODERATE;
-  return trace ?? '#f8fafc';
+  return trace;
 }
 
 function bpSeverity(sys: number, dia: number): VitalStatus['severity'] {
@@ -40,325 +40,219 @@ function bpSeverity(sys: number, dia: number): VitalStatus['severity'] {
   return 'normal';
 }
 
-const TrendIcon: React.FC<{ trend: VitalStatus['trend']; size?: number }> = ({ trend, size = 10 }) => {
-  const prominent = size > 10;
-  if (trend === 'up') return <ArrowUp size={size} className={prominent ? 'text-amber-300' : 'text-amber-400'} />;
-  if (trend === 'down') return <ArrowDown size={size} className={prominent ? 'text-sky-300' : 'text-sky-400'} />;
-  return <Minus size={size} className={prominent ? 'text-slate-300' : 'text-slate-600'} />;
-};
-
-interface VitalRowProps {
-  label: string;
-  status: VitalStatus;
-  unit?: string;
-  /** lg = heart rate, md = SpO2, sm = respiration and temperature. */
-  size?: 'lg' | 'md' | 'sm';
-  /** Trace color for the label, and for the number when a reading is on screen. */
-  valueColor?: string;
-  /** Vertical fill to the right of the number (SpO2), using valueColor. */
-  verticalBar?: boolean;
-  /** Skip the row divider when the cell sits inside a grouped pair. */
-  borderless?: boolean;
-  /** Per-second history; omit for vitals with no sensor (empty state, no fake bars). */
-  trendValues?: (number | null)[];
-  trendMinRange?: number;
-  sparkColor?: string;
-  barPercent?: number;
+/** Mean arterial pressure, same rounding a bedside monitor prints in parentheses. */
+function meanPressure(sys: number, dia: number): number {
+  return Math.round(dia + (sys - dia) / 3);
 }
 
-const VitalRow: React.FC<VitalRowProps> = ({
-  label,
-  status,
-  unit,
-  size = 'md',
-  valueColor,
-  verticalBar = false,
-  borderless = false,
-  trendValues,
-  trendMinRange = 1,
-  sparkColor = '#2dd4bf',
-  barPercent,
+const TrendIcon: React.FC<{ trend: VitalStatus['trend']; size?: number }> = ({ trend, size = 14 }) => {
+  if (trend === 'up') return <ArrowUp size={size} className="text-amber-300" />;
+  if (trend === 'down') return <ArrowDown size={size} className="text-sky-300" />;
+  return null;
+};
+
+/** Short vertical bar to the right of SpO2, the way a pleth strength mark sits on a monitor. */
+const Spo2Bar: React.FC<{ percent: number; color: string; empty: boolean }> = ({
+  percent,
+  color,
+  empty,
 }) => {
-  const { freshness, isLiveData } = useDataFreshness();
-  // NO_DATA → dashes. STALE keeps the last number in grey.
-  // DEMO uses the real colors so the mock previews the live column.
-  const showDash = freshness === 'NO_DATA';
-  const washed = freshness === 'STALE';
-
-  const trend = React.useMemo(
-    () => trendValues
-      ? buildTrendBuckets(trendValues, QUICK_VITALS_TREND_WINDOW_SEC, QUICK_VITALS_TREND_BARS)
-      : null,
-    [trendValues]
-  );
-  const trendEmptyLabel = !trendValues
-    ? 'No sensor'
-    : isLiveData ? 'Collecting trend data…' : 'No data yet';
-  const inactive = showDash || washed;
-  const digits = numberColor(valueColor, status.severity, inactive);
-
+  const segments = 7;
+  const lit = empty ? 0 : Math.round((Math.min(100, Math.max(0, percent)) / 100) * segments);
   return (
-    <div
-      className={cn(
-        'py-3 transition-opacity duration-300',
-        !borderless && 'border-b border-slate-800/60 last:border-b-0',
-        washed && 'opacity-50'
-      )}
-    >
-      <div
-        className="text-[10px] font-bold uppercase tracking-[0.2em] mb-1.5"
-        style={{ color: valueColor ?? '#64748b' }}
-      >
-        {label}
-      </div>
-      <div className="flex items-end justify-between gap-2 mb-2">
-        <div className="flex items-baseline gap-1.5 min-w-0">
-          <span
-            className={cn(
-              'font-semibold tabular-nums leading-none tracking-tight',
-              size === 'lg' ? 'text-8xl' : size === 'sm' ? 'text-4xl' : 'text-6xl',
-              showDash ? 'text-slate-600' : washed ? 'text-slate-400' : ''
-            )}
-            style={digits ? { color: digits } : undefined}
-          >
-            {showDash ? '--' : status.value}
-          </span>
-          {unit && !showDash && !verticalBar && (
-            <span className="text-xs" style={{ color: digits ?? valueColor ?? '#64748b' }}>{unit}</span>
-          )}
-          {!showDash && status.trend !== 'stable' && (
-            <TrendIcon
-              trend={status.trend}
-              size={size === 'lg' ? 28 : size === 'sm' ? 16 : 22}
-            />
-          )}
-        </div>
-        {verticalBar && (
-          <div className="flex flex-col items-center gap-1 flex-shrink-0 pb-0.5">
-            {unit && (
-              <span className="text-[10px] leading-none" style={{ color: valueColor ?? '#64748b' }}>
-                {unit}
-              </span>
-            )}
-            <div className={cn(
-              'w-1.5 rounded-full bg-slate-800 overflow-hidden flex items-end',
-              size === 'lg' ? 'h-16' : size === 'sm' ? 'h-10' : 'h-16'
-            )}>
-              <div
-                className="w-full rounded-full transition-all duration-500"
-                style={{
-                  height: showDash ? '0%' : `${Math.min(100, Math.max(0, barPercent ?? 0))}%`,
-                  background: washed ? 'rgb(148 163 184 / 0.55)' : (digits ?? valueColor ?? '#22e7ff'),
-                }}
-              />
-            </div>
-          </div>
-        )}
-      </div>
-
-      {barPercent != null && !showDash && !verticalBar && (
-        <div className="h-1.5 bg-slate-800 rounded-full overflow-hidden mb-2">
-          <div
-            className={cn(
-              'h-full rounded-full transition-all duration-500',
-              washed ? 'bg-slate-500/60' : 'bg-teal-500/70'
-            )}
-            style={{ width: `${Math.min(100, Math.max(0, barPercent))}%` }}
-          />
-        </div>
-      )}
-
-      {trendValues && (
-        <div className="flex items-center justify-between gap-2">
-          <VitalTrendBars
-            trend={trend}
-            minRange={trendMinRange}
-            color={sparkColor}
-            muted={washed}
-            emptyLabel={trendEmptyLabel}
-          />
-          {trend && (
-            <span className="text-[9px] text-slate-600 uppercase tracking-wider flex-shrink-0">
-              Last {formatTrendSpan(trend.spanSec)}
-            </span>
-          )}
-        </div>
-      )}
+    <div className="flex flex-col-reverse gap-[3px]" aria-hidden>
+      {Array.from({ length: segments }, (_, i) => (
+        <div
+          key={i}
+          className="h-[3px] w-2.5"
+          style={{ background: i < lit ? color : 'rgba(255,255,255,0.18)' }}
+        />
+      ))}
     </div>
   );
 };
 
-const BP_COLOR = '#fbbf24';
-
-/** Systolic large, diastolic smaller, so the pair is not one equal string. */
-const BpReadout: React.FC<{
-  value: VitalStatus['value'];
-  dash: boolean;
-  dimmed: boolean;
-  trend: VitalStatus['trend'];
-}> = ({ value, dash, dimmed, trend }) => {
-  const text = String(value);
-  const slash = text.indexOf('/');
-  const sys = slash > 0 ? text.slice(0, slash) : text;
-  const dia = slash > 0 ? text.slice(slash + 1) : '';
-  const sysN = Number(sys);
-  const diaN = Number(dia);
-  const severity = !dash && Number.isFinite(sysN) && Number.isFinite(diaN)
-    ? bpSeverity(sysN, diaN)
-    : 'normal';
-  const color = numberColor(BP_COLOR, severity, dash || dimmed);
-
-  return (
-    <div className={cn(
-      'py-3 border-b border-slate-800/60 transition-opacity duration-300',
-      dimmed && 'opacity-50'
-    )}>
-      <div
-        className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.2em]"
-        style={{ color: BP_COLOR }}
-      >
-        BP Trend
-      </div>
-      <div className="flex items-end gap-1.5">
-        <span
-          className={cn(
-            'text-6xl font-semibold tabular-nums leading-none tracking-tight',
-            dash ? 'text-slate-600' : dimmed ? 'text-slate-400' : ''
-          )}
-          style={color ? { color } : undefined}
-        >
-          {dash ? '--' : sys}
-        </span>
-        {!dash && dia && (
-          <span
-            className={cn(
-              'text-5xl font-semibold tabular-nums leading-none pb-0.5',
-              dimmed ? 'text-slate-400' : ''
-            )}
-            style={color ? { color } : undefined}
-          >
-            /{dia}
-          </span>
-        )}
-        {!dash && (
-          <>
-            <span className="text-xs pb-0.5" style={{ color: color ?? BP_COLOR }}>mmHg</span>
-            {trend !== 'stable' && <TrendIcon trend={trend} size={22} />}
-          </>
-        )}
-      </div>
-    </div>
-  );
-};
-
-/**
- * DesktopLeftSidebar
- * Quick numeric vitals with mini trend sparklines.
- */
 interface DesktopLeftSidebarProps {
   vitalsTrend: VitalsTrend;
 }
 
+/**
+ * Numeric column to the right of the waveforms.
+ * Cell order, colors, and relative sizes follow a bedside monitor:
+ * ECG across the top, RESP | TEMP, SpO2 with the % bar, BP as sys/dia (mean).
+ */
 const DesktopLeftSidebar: React.FC<DesktopLeftSidebarProps> = () => {
   const vitals = useStore(s => s.vitals);
   const activity = useStore(s => s.activity);
   const bpValue = vitals.bloodPressure.value;
-  const { freshness, staleAgeLabel } = useDataFreshness();
+  const { freshness } = useDataFreshness();
+  const showDash = freshness === 'NO_DATA';
   const washed = freshness === 'STALE';
-  const bpDash = freshness === 'NO_DATA' || bpValue === '--';
+
+  const hrColor = numberColor(ECG_COLOR, vitals.heartRate.severity, showDash || washed);
+  const respColor = numberColor(RESP_COLOR, vitals.respirationRate.severity, showDash || washed);
+  const spo2Color = numberColor(SPO2_COLOR, vitals.spo2.severity, showDash || washed);
+  const tempColor = numberColor(TEMP_COLOR, vitals.temperature.severity, showDash || washed);
+
+  const bpText = String(bpValue);
+  const slash = bpText.indexOf('/');
+  const sys = slash > 0 ? bpText.slice(0, slash) : bpText;
+  const dia = slash > 0 ? bpText.slice(slash + 1) : '';
+  const sysN = Number(sys);
+  const diaN = Number(dia);
+  const bpDash = showDash || bpValue === '--' || !Number.isFinite(sysN) || !Number.isFinite(diaN);
+  const bpSev = bpDash ? 'normal' : bpSeverity(sysN, diaN);
+  const bpDigit = numberColor(BP_COLOR, bpSev, bpDash || washed);
+  const mean = bpDash ? null : meanPressure(sysN, diaN);
 
   const spo2Percent = typeof vitals.spo2.value === 'number' ? vitals.spo2.value : 0;
+  const tempText = showDash ? '--' : String(vitals.temperature.value);
+
+  const digitClass = 'font-bold tabular-nums leading-none tracking-tight';
+  const washedClass = washed ? 'text-slate-400' : '';
+  const dashClass = 'text-slate-600';
 
   return (
-    <aside className="hidden min-[1280px]:block w-72 flex-shrink-0 border-l border-slate-800/80 bg-slate-950/40 overflow-y-auto scrollbar-hide">
-      <div className="px-4 py-3 flex items-center justify-between gap-2">
-        <h2 className="text-[10px] font-bold uppercase tracking-[0.25em] text-slate-500 mb-0">
-          Quick Vitals
-        </h2>
-        <DataFreshnessBadge
-          freshness={freshness}
-          staleAgeLabel={staleAgeLabel}
-          compact
-        />
+    <aside className={cn(
+      'hidden min-[1280px]:flex w-[300px] flex-shrink-0 h-full min-h-0 flex-col bg-[#0a0a0f] overflow-hidden',
+      'border-l border-slate-800/80',
+    )}>
+      {/* ECG — largest cell, label stacked at the left, number filling the rest */}
+      <div className={cn('flex flex-[1.45] min-h-0 border-b px-2.5 py-1.5', CELL, washed && 'opacity-50')}>
+        <div
+          className="flex flex-col justify-start pt-0.5 leading-none font-bold"
+          style={{ color: ECG_COLOR }}
+        >
+          <span className="text-[17px] tracking-wide">ECG</span>
+          <span className="text-[13px] font-semibold mt-0.5">bpm</span>
+        </div>
+        <div className="flex flex-1 items-center justify-end gap-1 min-w-0">
+          {!showDash && vitals.heartRate.trend !== 'stable' && (
+            <TrendIcon trend={vitals.heartRate.trend} size={18} />
+          )}
+          <span
+            className={cn(digitClass, 'text-[5.25rem]', showDash ? dashClass : washedClass)}
+            style={hrColor ? { color: hrColor } : undefined}
+          >
+            {showDash ? '--' : vitals.heartRate.value}
+          </span>
+        </div>
       </div>
 
-      <div className="px-4 pb-4">
-        <VitalRow
-          label="Heart Rate"
-          status={vitals.heartRate}
-          unit="bpm"
-          size="lg"
-          valueColor="#22ff88"
-        />
+      {/* RESP | TEMP — one row, split down the middle */}
+      <div className={cn('grid flex-1 min-h-0 grid-cols-2 border-b', CELL, washed && 'opacity-50')}>
+        <div className={cn('flex flex-col px-2.5 py-1.5 border-r min-h-0', CELL)}>
+          <div className="text-[17px] font-bold leading-none tracking-wide" style={{ color: RESP_COLOR }}>
+            RESP
+          </div>
+          <div className="flex flex-1 items-center justify-end gap-1">
+            {!showDash && vitals.respirationRate.trend !== 'stable' && (
+              <TrendIcon trend={vitals.respirationRate.trend} />
+            )}
+            <span
+              className={cn(digitClass, 'text-6xl', showDash ? dashClass : washedClass)}
+              style={respColor ? { color: respColor } : undefined}
+            >
+              {showDash ? '--' : vitals.respirationRate.value}
+            </span>
+          </div>
+        </div>
+        <div className="flex flex-col px-2.5 py-1.5 min-h-0">
+          <div className="text-[17px] font-bold leading-none tracking-wide text-white">
+            TEMP
+          </div>
+          <div className="mt-1.5 flex flex-col gap-0.5 text-[13px] font-semibold leading-tight text-white">
+            <div className="flex items-baseline justify-between gap-2">
+              <span>T1</span>
+              <span
+                className={cn('tabular-nums', showDash ? dashClass : washedClass)}
+                style={tempColor ? { color: tempColor } : undefined}
+              >
+                {tempText}
+              </span>
+            </div>
+            <div className="flex items-baseline justify-between gap-2 text-slate-500">
+              <span>T2</span>
+              <span className="tabular-nums">---</span>
+            </div>
+            <div className="flex items-baseline justify-between gap-2 text-slate-500">
+              <span>TD</span>
+              <span className="tabular-nums">---</span>
+            </div>
+          </div>
+        </div>
+      </div>
 
-        <VitalRow
-          label="SpO2"
-          status={vitals.spo2}
-          unit="%"
-          size="md"
-          valueColor="#22e7ff"
-          verticalBar
-          barPercent={spo2Percent}
-        />
-
-        <BpReadout
-          value={bpValue}
-          dash={bpDash}
-          dimmed={washed}
-          trend={vitals.bloodPressure.trend}
-        />
-
-        <div className="grid grid-cols-2 gap-3 border-b border-slate-800/60">
-          <VitalRow
-            label="Respiration"
-            status={vitals.respirationRate}
-            unit="bpm"
-            size="sm"
-            borderless
-            valueColor="#ffe14a"
-          />
-          <VitalRow
-            label="Temperature"
-            status={vitals.temperature}
-            unit="°C"
-            size="sm"
-            borderless
-            valueColor="#86efac"
-            barPercent={SHOW_TEMPERATURE && typeof vitals.temperature.value === 'number'
-              ? ((vitals.temperature.value - 35) / 3) * 100
-              : undefined}
+      {/* SpO2 — number left, % and the short bar on the right */}
+      <div className={cn('flex flex-[1.15] min-h-0 border-b px-2.5 py-1.5', CELL, washed && 'opacity-50')}>
+        <div className="flex flex-1 flex-col min-w-0">
+          <div className="text-[17px] font-bold leading-none tracking-wide" style={{ color: SPO2_COLOR }}>
+            SpO2
+          </div>
+          <div className="flex flex-1 items-center justify-end gap-1">
+            {!showDash && vitals.spo2.trend !== 'stable' && (
+              <TrendIcon trend={vitals.spo2.trend} size={16} />
+            )}
+            <span
+              className={cn(digitClass, 'text-7xl', showDash ? dashClass : washedClass)}
+              style={spo2Color ? { color: spo2Color } : undefined}
+            >
+              {showDash ? '--' : vitals.spo2.value}
+            </span>
+          </div>
+        </div>
+        <div className="flex flex-col items-center justify-end gap-1 pl-3 pb-1">
+          <span className="text-[12px] font-bold leading-none" style={{ color: SPO2_COLOR }}>%</span>
+          <Spo2Bar
+            percent={spo2Percent}
+            color={spo2Color ?? SPO2_COLOR}
+            empty={showDash}
           />
         </div>
-
-        {(SHOW_ACTIVITY_SELECTOR || SHOW_STEPS) && (
-          <div className={cn('py-3 transition-opacity duration-300', washed && 'opacity-50')}>
-            {SHOW_ACTIVITY_SELECTOR && (
-              <>
-                <div className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1.5">
-                  Activity
-                </div>
-                <div className="text-sm text-white font-medium">{activity.activityType}</div>
-              </>
-            )}
-            {SHOW_STEPS && (
-              SHOW_ACTIVITY_SELECTOR ? (
-                <div className="text-[10px] text-slate-500 mt-0.5">
-                  {activity.steps.toLocaleString()} steps
-                </div>
-              ) : (
-                <>
-                  <div className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1.5">
-                    Steps
-                  </div>
-                  <div className="text-sm text-white font-medium">
-                    {activity.steps.toLocaleString()}
-                  </div>
-                </>
-              )
-            )}
-          </div>
-        )}
       </div>
+
+      {/* BP — sys/dia large, mean in parentheses, unit on the label row */}
+      <div className={cn('flex flex-1 min-h-0 flex-col px-2.5 py-1.5', washed && 'opacity-50')}>
+        <div className="flex items-start justify-between">
+          <span className="text-[17px] font-bold leading-none tracking-wide text-white">BP</span>
+          <span className="text-[11px] font-semibold leading-none text-slate-300">mmHg</span>
+        </div>
+        <div className="flex flex-1 items-center justify-end gap-2 min-w-0">
+          {!bpDash && vitals.bloodPressure.trend !== 'stable' && (
+            <TrendIcon trend={vitals.bloodPressure.trend} size={16} />
+          )}
+          <span
+            className={cn(digitClass, 'text-5xl', bpDash ? dashClass : washedClass)}
+            style={bpDigit ? { color: bpDigit } : undefined}
+          >
+            {bpDash ? '---/---' : `${sys}/${dia}`}
+          </span>
+          <span
+            className={cn(digitClass, 'text-3xl pb-0.5', bpDash ? dashClass : washedClass)}
+            style={bpDigit ? { color: bpDigit } : undefined}
+          >
+            {bpDash ? '' : `(${mean})`}
+          </span>
+        </div>
+      </div>
+
+      {(SHOW_ACTIVITY_SELECTOR || SHOW_STEPS) && (
+        <div className={cn('flex-shrink-0 border-t px-2.5 py-2', CELL, washed && 'opacity-50')}>
+          {SHOW_ACTIVITY_SELECTOR && (
+            <>
+              <div className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1">
+                Activity
+              </div>
+              <div className="text-sm text-white font-medium">{activity.activityType}</div>
+            </>
+          )}
+          {SHOW_STEPS && (
+            <div className="text-[10px] text-slate-500 mt-0.5">
+              {activity.steps.toLocaleString()} steps
+            </div>
+          )}
+        </div>
+      )}
     </aside>
   );
 };

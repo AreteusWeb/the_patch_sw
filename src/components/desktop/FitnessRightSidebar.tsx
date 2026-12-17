@@ -132,7 +132,7 @@ const TrainingLoadBlock: React.FC<{ trainingLoad: TrainingLoadState }> = ({
   }
 
   return (
-    <div className="pb-3 mb-1 border-b border-slate-800/60">
+    <div className="pb-3 mb-1 border-b border-slate-800/80">
       <h3 className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
         Training Load · Last {TRAINING_LOAD_WINDOW_DAYS} days
       </h3>
@@ -171,7 +171,7 @@ const FitnessRightSidebar: React.FC<FitnessRightSidebarProps> = ({
         <TrainingLoadBlock trainingLoad={trainingLoad} />
 
         <div className={cn(
-          'py-3 border-b border-slate-800/60 transition-opacity duration-300',
+          'py-3 border-b border-slate-800/80 transition-opacity duration-300',
           dimmed && 'opacity-50'
         )}>
           <h3 className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
@@ -190,7 +190,7 @@ const FitnessRightSidebar: React.FC<FitnessRightSidebarProps> = ({
           </ul>
         </div>
 
-        <div className="py-3 border-b border-slate-800/60">
+        <div className="py-3 border-b border-slate-800/80">
           <h3 className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
             Live Alerts
           </h3>

@@ -3,7 +3,6 @@ import useStore from '../store/useStore';
 import WaveformCanvas from './WaveformCanvas';
 import SweepChart from './SweepChart';
 import { cn } from '../utils/cn';
-import { ChevronDown } from 'lucide-react';
 import { CH_RANGES } from '../hooks/useWebSocket';
 import { computeLead3 } from '../lib/computeLead3';
 import { ECG_DISPLAY_LEADS, type EcgDisplayLead } from '../lib/ecgDisplayLeads';
@@ -40,8 +39,6 @@ interface WaveformContainerProps {
 const WaveformContainer: React.FC<WaveformContainerProps> = ({ waveforms, mode }) => {
   const viewMode = useStore(state => state.viewMode);
   const historyOffset = useStore(state => state.historyOffset);
-  const selectedLeadIndex = useStore(state => state.selectedLeadIndex);
-  const setSelectedLeadIndex = useStore(state => state.setSelectedLeadIndex);
   const isEcgExpanded = useStore(state => state.isEcgExpanded);
   const setIsEcgExpanded = useStore(state => state.setIsEcgExpanded);
   const advancedEcgMode = useStore(state => state.advancedEcgMode);
@@ -52,7 +49,7 @@ const WaveformContainer: React.FC<WaveformContainerProps> = ({ waveforms, mode }
 
   const lead3 = computeLead3(waveforms[0] ?? [], waveforms[1] ?? []);
   const leads = ECG_DISPLAY_LEADS;
-  const selectedLead = leads[selectedLeadIndex] ?? leads[0];
+  const selectedLead = leads.find((lead) => lead.label === 'Lead II') ?? leads[1] ?? leads[0];
 
   const renderEcg = (
     lead: EcgDisplayLead,
@@ -138,21 +135,9 @@ const WaveformContainer: React.FC<WaveformContainerProps> = ({ waveforms, mode }
         <div className="flex items-center justify-between mb-2 px-4 pt-1 flex-shrink-0">
           <div className="flex items-center gap-3">
             <span className="text-sm font-medium text-white">ECG Monitoring</span>
-            <div className="relative group">
-              <select
-                value={selectedLeadIndex}
-                onChange={(e) => setSelectedLeadIndex(Number(e.target.value))}
-                className="absolute inset-0 opacity-0 cursor-pointer z-10"
-              >
-                {leads.map((lead, i) => (
-                  <option key={lead.label} value={i} className="bg-slate-900 text-white">{lead.label}</option>
-                ))}
-              </select>
-              <span className="text-sm font-medium text-slate-300 group-hover:text-white transition-colors flex items-center gap-1">
-                {selectedLead.label}
-                <ChevronDown size={14} className="opacity-40" />
-              </span>
-            </div>
+            <span className="text-sm font-medium text-slate-300">
+              {selectedLead.label}
+            </span>
           </div>
           <button
             onClick={() => setIsEcgExpanded(!isEcgExpanded)}
@@ -205,21 +190,9 @@ const WaveformContainer: React.FC<WaveformContainerProps> = ({ waveforms, mode }
           </button>
         </div>
         {advancedEcgMode === 'Single' && (
-          <div className="relative group ml-auto">
-            <select
-              value={selectedLeadIndex}
-              onChange={(e) => setSelectedLeadIndex(Number(e.target.value))}
-              className="absolute inset-0 opacity-0 cursor-pointer z-10"
-            >
-              {leads.map((lead, i) => (
-                <option key={lead.label} value={i} className="bg-slate-900 text-white">{lead.label}</option>
-              ))}
-            </select>
-            <span className="text-[10px] font-bold text-slate-300 group-hover:text-white transition-colors flex items-center gap-1 uppercase tracking-widest">
-              {selectedLead.label}
-              <ChevronDown size={12} className="opacity-40" />
-            </span>
-          </div>
+          <span className="ml-auto text-[10px] font-medium text-slate-300 uppercase tracking-widest">
+            {selectedLead.label}
+          </span>
         )}
       </div>
 

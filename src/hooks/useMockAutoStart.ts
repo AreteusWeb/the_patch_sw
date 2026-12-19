@@ -51,9 +51,9 @@ function realMacs(list: ListedDevice[]): string[] {
  * Once per account, after auth has resolved.
  * Registered devices are users/{uid}.devices[] plus a valid users/{uid}.deviceMac
  * that is not already in that list. Local mode reads thepatch_local_devices only.
- * No saved devices → open The Patch Mock and start the demo.
- * Saved devices → open the first real one and wait. Silence does not
- * start the demo.
+ * Always open The Patch Mock and start the demo. Saved devices stay on
+ * the list for Switch Device. Silence on a real device does not start
+ * the demo.
  */
 export function useMockAutoStart(): void {
   const uid = useStore((s) => s.currentUser?.uid ?? null);
@@ -98,27 +98,15 @@ export function useMockAutoStart(): void {
 
       const { setDeviceMac, setIsDeviceSelected, setPatchNoDataHint } = useStore.getState();
 
-      if (real.length === 0) {
-        setPatchNoDataHint(false);
-        setDeviceMac(MOCK_PATCH_MAC);
-        setIsDeviceSelected(true);
-        // After the monitor mounts and registers the packet sink.
-        window.setTimeout(() => {
-          if (cancelled || userStoppedMockSignal()) return;
-          if (!isMockPatchMac(useStore.getState().deviceMac)) return;
-          startMockPatchSignal();
-        }, 0);
-        return;
-      }
-
       setPatchNoDataHint(false);
-      setDeviceMac(real[0]);
+      setDeviceMac(MOCK_PATCH_MAC);
       setIsDeviceSelected(true);
-      armPatchDataWait(() => {
-        if (cancelled) return;
-        if (useStore.getState().deviceMac !== real[0]) return;
-        useStore.getState().setPatchNoDataHint(true);
-      });
+      // After the monitor mounts and registers the packet sink.
+      window.setTimeout(() => {
+        if (cancelled || userStoppedMockSignal()) return;
+        if (!isMockPatchMac(useStore.getState().deviceMac)) return;
+        startMockPatchSignal();
+      }, 0);
     };
 
     void run();

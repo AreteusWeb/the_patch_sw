@@ -191,10 +191,11 @@ const useStore = create<
   userName: 'User',
   deviceName: 'The Patch v2',
 
-  selectedLeadIndex: 0,
+  // Lead II is index 1 in ECG_DISPLAY_LEADS. Strongest lead, and the one shown on open.
+  selectedLeadIndex: 1,
 
   isEcgExpanded: false,
-  advancedEcgMode: 'All',
+  advancedEcgMode: 'Single',
   isAdvancedMenuOpen: false,
 
   currentUser: null,

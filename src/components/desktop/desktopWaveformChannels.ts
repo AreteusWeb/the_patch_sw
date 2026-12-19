@@ -89,7 +89,7 @@ export function desktopChannelsForLeadView(
 ): DesktopWaveformChannel[] {
   if (mode !== 'Single') return DESKTOP_WAVEFORM_CHANNELS;
   const ecg = desktopEcgChannels();
-  const lead = ecg[selectedLeadIndex] ?? ecg[0];
+  const lead = ecg.find((ch) => ch.label === 'Lead II') ?? ecg[selectedLeadIndex] ?? ecg[0];
   const other = DESKTOP_WAVEFORM_CHANNELS.filter((ch) => !ch.ecgScale);
   return lead ? [lead, ...other] : DESKTOP_WAVEFORM_CHANNELS;
 }

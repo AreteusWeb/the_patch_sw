@@ -13,7 +13,7 @@
 const LOCAL_DEV_UID = 'local-dev-user';
 
 async function verifyToken(_token) {
-  return { uid: LOCAL_DEV_UID };
+  return { uid: LOCAL_DEV_UID, provider: 'local' };
 }
 
 module.exports = { verifyToken, LOCAL_DEV_UID };

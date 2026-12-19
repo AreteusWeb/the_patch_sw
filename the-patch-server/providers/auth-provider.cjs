@@ -4,7 +4,7 @@
  * server.cjs (and the rest of the backend) must NEVER import `firebase-admin`
  * directly. It only knows these two functions:
  *
- *   - verifyToken(token) -> Promise<{ uid } | null>
+ *   - verifyToken(token) -> Promise<{ uid, provider } | null>
  *   - isLocalMode() -> boolean
  *
  * The real implementation (Firebase or "no auth" in local) is selected here
@@ -23,7 +23,7 @@ if (APP_MODE === 'local') {
 }
 
 module.exports = {
-  /** Verifies a session token and returns { uid } or null if invalid. */
+  /** Verifies a session token and returns { uid, provider } or null if invalid. */
   verifyToken: impl.verifyToken,
   /** true if the backend is running in local mode (no Firebase). */
   isLocalMode: () => APP_MODE === 'local',

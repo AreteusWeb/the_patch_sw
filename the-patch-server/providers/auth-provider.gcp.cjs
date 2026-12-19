@@ -25,12 +25,13 @@ if (!admin.apps.length) {
 
 /**
  * Verifies a Firebase ID Token.
- * @returns {Promise<{uid: string} | null>}
+ * @returns {Promise<{uid: string, provider: string|null} | null>}
  */
 async function verifyToken(token) {
   try {
     const decoded = await admin.auth().verifyIdToken(token);
-    return { uid: decoded.uid };
+    const provider = decoded?.firebase?.sign_in_provider || null;
+    return { uid: decoded.uid, provider };
   } catch (err) {
     console.warn(`[auth-provider.gcp] Invalid token: ${err.message}`);
     return null;

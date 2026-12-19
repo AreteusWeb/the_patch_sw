@@ -300,11 +300,34 @@ async function verifyAuthHeader(req) {
   if (!match && !authProvider.isLocalMode()) return null;
   try {
     const result = await authProvider.verifyToken(match ? match[1] : null);
-    return result ? result.uid : null;
+    if (!result || !result.uid) return null;
+    return { uid: result.uid, provider: result.provider || null };
   } catch (err) {
     console.warn(`[API AUTH FAIL] ${err.message}`);
     return null;
   }
+}
+
+/** Anonymous Firebase sessions may use the coach, not device or usage APIs. */
+function rejectAnonymous(req, res, auth) {
+  if (auth?.provider !== 'anonymous') return false;
+  sendJson(req, res, 403, { error: 'anonymous_not_allowed' });
+  return true;
+}
+
+/**
+ * True when users/{uid}.devices[] contains this MAC.
+ * Comparison ignores colons and case. A missing list is not ownership.
+ */
+async function userOwnsListedDevice(uid, deviceMac) {
+  const mac = normalizeMac(deviceMac);
+  if (!uid || mac.length !== 12) return false;
+  const userDoc = await dbProvider.getUser(uid);
+  const list = Array.isArray(userDoc?.devices) ? userDoc.devices : [];
+  return list.some((entry) => {
+    const listed = typeof entry === 'string' ? entry : entry?.mac;
+    return normalizeMac(listed) === mac;
+  });
 }
 
 /**
@@ -343,11 +366,13 @@ async function handleDevicesApi(req, res) {
 
   if (!url.pathname.startsWith('/api/devices')) return false;
 
-  const uid = await verifyAuthHeader(req);
-  if (!uid) {
+  const auth = await verifyAuthHeader(req);
+  if (!auth) {
     sendJson(req, res, 401, { error: 'unauthorized' });
     return true;
   }
+  if (rejectAnonymous(req, res, auth)) return true;
+  const uid = auth.uid;
 
   if (req.method === 'GET' && url.pathname === '/api/devices') {
     const devices = await dbProvider.getDevicesByOwner(uid);
@@ -417,11 +442,13 @@ async function handleOtaApi(req, res) {
   const url = new URL(req.url, `http://${req.headers.host}`);
   if (!url.pathname.startsWith('/api/ota')) return false;
 
-  const uid = await verifyAuthHeader(req);
-  if (!uid) {
+  const auth = await verifyAuthHeader(req);
+  if (!auth) {
     sendJson(req, res, 401, { error: 'unauthorized' });
     return true;
   }
+  if (rejectAnonymous(req, res, auth)) return true;
+  const uid = auth.uid;
 
   if (req.method === 'POST' && url.pathname === '/api/ota/trigger') {
     let body;
@@ -687,11 +714,13 @@ async function handleUsageApi(req, res) {
   const url = new URL(req.url, `http://${req.headers.host}`);
   if (!url.pathname.startsWith('/api/usage')) return false;
 
-  const uid = await verifyAuthHeader(req);
-  if (!uid) {
+  const auth = await verifyAuthHeader(req);
+  if (!auth) {
     sendJson(req, res, 401, { error: 'unauthorized' });
     return true;
   }
+  if (rejectAnonymous(req, res, auth)) return true;
+  const uid = auth.uid;
 
   if (req.method === 'GET' && url.pathname === '/api/usage') {
     try {
@@ -749,11 +778,12 @@ async function handleCoachApi(req, res) {
   const url = new URL(req.url, `http://${req.headers.host}`);
   if (!url.pathname.startsWith('/api/coach')) return false;
 
-  const uid = await verifyAuthHeader(req);
-  if (!uid) {
+  const auth = await verifyAuthHeader(req);
+  if (!auth) {
     sendJson(req, res, 401, { error: 'unauthorized' });
     return true;
   }
+  const uid = auth.uid;
 
   // ── Bootstrap most-recent session + messages for the coach panel UI ──────
   // ?mode=coach|general (default coach). Missing mode on legacy docs = coach.
@@ -1395,6 +1425,7 @@ async function handleCoachApi(req, res) {
 
   // ── Gemini Live API ephemeral token (POC only — no Firestore) ────────────
   if (req.method === 'POST' && url.pathname === '/api/coach/live-token') {
+    if (rejectAnonymous(req, res, auth)) return true;
     // Same in-memory uid cooldown pattern as /api/coach/insights (cloud only).
     if (APP_MODE !== 'local') {
       const lastOk = liveTokenLastSuccessByUid.get(uid);
@@ -1522,6 +1553,8 @@ const server = http.createServer(async (req, res) => {
 });
 
 const wss = new WebSocketServer({ server });
+// 32 KiB. A normal 100 ms device packet is a few KB; larger frames are dropped.
+const MAX_DEVICE_FRAME_BYTES = 32 * 1024;
 
 server.listen(PORT, () => {
   console.log(`HTTP + WS server listening on port ${PORT}`);
@@ -1658,11 +1691,18 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
+    // Normal device packets are ~100 ms and a few KB. 32 KiB is well above
+    // that and still drops a frame that is too large to be a real sample.
+    const frameBytes = Buffer.isBuffer(data) ? data.length : Buffer.byteLength(String(data));
+    if (ws.role === 'device' && frameBytes > MAX_DEVICE_FRAME_BYTES) {
+      console.warn(`[WARN] Dropped oversized device frame device=${ws.deviceId} bytes=${frameBytes}`);
+      return;
+    }
+
     // ── JSON packet ───────────────────────────────────────────────────────────
     let msg;
     try {
       msg = JSON.parse(data.toString());
-      console.log('[MSG]', JSON.stringify(msg).slice(0, 500));
     } catch (e) {
       console.warn('[WARN] Non-JSON message ignored');
       return;
@@ -1681,7 +1721,7 @@ wss.on('connection', (ws, req) => {
           return;
         }
 
-        const { uid } = await authProvider.verifyToken(null); // local: always fixed dev uid
+        const { uid } = await authProvider.verifyToken(null); // local: always fixed dev uid, provider 'local'
 
         clearTimeout(authTimeout);
         ws.authenticated = true;
@@ -1700,14 +1740,30 @@ wss.on('connection', (ws, req) => {
         try {
           const result = await authProvider.verifyToken(msg.token);
           if (!result) throw new Error('token rejected by auth provider');
-          const { uid } = result;
+          const { uid, provider } = result;
+
+          if (provider === 'anonymous') {
+            console.warn(`[AUTH FAIL] Anonymous token rejected uid=${uid}`);
+            ws.send(JSON.stringify({ type: 'auth_error', reason: 'anonymous_not_allowed' }));
+            ws.close();
+            return;
+          }
+
+          // Normalize MAC the same way as devices (no colons, uppercase)
+          const deviceMac = (msg.deviceMac ?? '').replace(/:/g, '').toUpperCase();
+          const ownsDevice = await userOwnsListedDevice(uid, deviceMac);
+          if (!ownsDevice) {
+            console.warn(`[AUTH FAIL] Device not owned uid=${uid} deviceMac=${deviceMac}`);
+            ws.send(JSON.stringify({ type: 'auth_error', reason: 'device_not_owned' }));
+            ws.close();
+            return;
+          }
 
           clearTimeout(authTimeout);
           ws.authenticated = true;
           ws.role          = 'webclient';
           ws.uid           = uid;
-          // Normalize MAC the same way as devices (no colons, uppercase)
-          ws.deviceMac     = (msg.deviceMac ?? '').replace(/:/g, '').toUpperCase();
+          ws.deviceMac     = deviceMac;
 
           webClients.add(ws);
           console.log(`[AUTH OK] WEBCLIENT | uid=${uid} | deviceMac=${ws.deviceMac} | webclients=${webClients.size}`);
@@ -1728,11 +1784,18 @@ wss.on('connection', (ws, req) => {
         ws.role          = 'device';
         ws.deviceId      = msg.mac.replace(/:/g, '').toUpperCase();
 
+        const previous = devices.get(ws.deviceId);
         devices.set(ws.deviceId, {
           ws,
           lastSeen: Date.now(),
           packetCount: 0,
         });
+        // One live socket per MAC. Close the old one after the map points at
+        // this socket, so the old close handler does not delete the new session.
+        if (previous?.ws && previous.ws !== ws) {
+          console.log(`[DEVICE REPLACE] deviceId=${ws.deviceId} closing previous connection`);
+          previous.ws.close();
+        }
         console.log(`[AUTH OK] DEVICE | deviceId=${ws.deviceId} | mac=${msg.mac} | devices=${devices.size}`);
         ws.send(JSON.stringify({ type: 'auth_ok', deviceId: ws.deviceId }));
         return;
@@ -1813,6 +1876,12 @@ wss.on('connection', (ws, req) => {
   ws.on('close', () => {
     if (ws.role === 'device') {
       const deviceId = ws.deviceId;
+      const current = deviceId ? devices.get(deviceId) : null;
+      // A newer socket already replaced this MAC. Leave that session alone.
+      if (current && current.ws !== ws) {
+        console.log(`[-] DEVICE stale connection closed: ${deviceId}`);
+        return;
+      }
       devices.delete(deviceId);
       chunkBuffers.delete(deviceId); // TODO: today the in-progress partial chunk is lost; see fault-tolerance note in the proposal
       console.log(`[-] DEVICE disconnected: ${deviceId} | devices=${devices.size}`);

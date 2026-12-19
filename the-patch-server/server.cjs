@@ -316,18 +316,26 @@ function rejectAnonymous(req, res, auth) {
 }
 
 /**
- * True when users/{uid}.devices[] contains this MAC.
- * Comparison ignores colons and case. A missing list is not ownership.
+ * True when users/{uid}.devices[] contains this MAC, or users/{uid}.deviceMac
+ * matches it. Comparison ignores colons and case. A missing list is not ownership.
+ * The mock MAC is never owned through deviceMac.
  */
 async function userOwnsListedDevice(uid, deviceMac) {
   const mac = normalizeMac(deviceMac);
   if (!uid || mac.length !== 12) return false;
   const userDoc = await dbProvider.getUser(uid);
   const list = Array.isArray(userDoc?.devices) ? userDoc.devices : [];
-  return list.some((entry) => {
+  if (list.some((entry) => {
     const listed = typeof entry === 'string' ? entry : entry?.mac;
     return normalizeMac(listed) === mac;
-  });
+  })) {
+    return true;
+  }
+
+  // Older accounts may only have deviceMac. The demo MAC is not a real Patch.
+  if (mac === 'AABBCCDDEEFF' || !/^[0-9A-F]{12}$/.test(mac)) return false;
+  const profileMac = normalizeMac(userDoc?.deviceMac);
+  return /^[0-9A-F]{12}$/.test(profileMac) && profileMac === mac;
 }
 
 /**

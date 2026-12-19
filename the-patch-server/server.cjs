@@ -1787,6 +1787,27 @@ wss.on('connection', (ws, req) => {
         console.log(`[DATA] device=${ws.deviceId} | ts=${timestamp} | V6[0]=${v6} | Resp[0]=${resp} | channels=${channels.length} | relay→${relayed} clients`);
       }
     }
+
+    // BP is a separate frame, not a waveform channel. Relay a rebuilt array only.
+    if (ws.role === 'device' && Array.isArray(msg) && msg.length === 3 && msg[0] === 'BP') {
+      const sys = Number(msg[1]);
+      const dia = Number(msg[2]);
+      if (!Number.isFinite(sys) || !Number.isFinite(dia)) return;
+      if (sys < 60 || sys > 260 || dia < 30 || dia > 160 || !(dia < sys)) return;
+
+      const now = Date.now();
+      if (!ws.bpRelayAt) ws.bpRelayAt = [];
+      ws.bpRelayAt = ws.bpRelayAt.filter((t) => now - t < 1000);
+      if (ws.bpRelayAt.length >= 2) return;
+      ws.bpRelayAt.push(now);
+
+      const payload = JSON.stringify(['BP', String(sys), String(dia)]);
+      for (const client of webClients) {
+        if (client.readyState === client.OPEN && client.deviceMac === ws.deviceId) {
+          client.send(payload);
+        }
+      }
+    }
   });
 
   ws.on('close', () => {

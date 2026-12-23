@@ -410,6 +410,9 @@ export const useWebSocket = () => {
   const addEvent            = useStore(s => s.addEvent);
   const historyOffset       = useStore(s => s.historyOffset);
   const deviceMac           = useStore(s => s.deviceMac);
+  const currentUser         = useStore(s => s.currentUser);
+  const currentUserId       = currentUser?.uid ?? null;
+  const currentUserAnonymous = Boolean(currentUser?.isAnonymous);
   const prevDeviceMacRef   = useRef(deviceMac);
   const notchFilterEnabled  = useStore(s => s.notchFilterEnabled);
 
@@ -866,6 +869,9 @@ export const useWebSocket = () => {
   // ── WebSocket + Simulator Fallback ─────────────────────────────────────────
   useEffect(() => {
     let reconnect: ReturnType<typeof setTimeout>;
+    // Auth refusals close the socket on purpose. Do not start the 5 s retry.
+    let noRetry = false;
+    useStore.getState().setDeviceNotOwnedHint(false);
 
     const stopSim = () => {
       if (simRef.current) { clearInterval(simRef.current); simRef.current = null; }
@@ -931,7 +937,17 @@ export const useWebSocket = () => {
     // New device = new sample session. WS reconnect alone does not reset.
     closeSampleSession();
 
+    const spectatorBlocked = () => {
+      const mac = useStore.getState().deviceMac;
+      const user = useStore.getState().currentUser;
+      // The demo feeds packets locally. Guests cannot own a Patch.
+      if (isMockPatchMac(mac)) return true;
+      if (!IS_LOCAL_MODE && (!user || user.isAnonymous)) return true;
+      return false;
+    };
+
     const connect = () => {
+      if (spectatorBlocked() || noRetry) return;
       if (!isMockSignalRunning()) {
         setConnected(false);
         setConnectionStatus('Connecting');
@@ -1006,6 +1022,17 @@ export const useWebSocket = () => {
           setConnectionStatus('Connecting');
         }
 
+        if (record.type === 'auth_error') {
+          const reason = (record as { reason?: string }).reason;
+          if (reason === 'device_not_owned' || reason === 'anonymous_not_allowed') {
+            noRetry = true;
+            const mac = useStore.getState().deviceMac;
+            if (reason === 'device_not_owned' && mac && !isMockPatchMac(mac)) {
+              useStore.getState().setDeviceNotOwnedHint(true);
+            }
+          }
+        }
+
         if (record.type === 'device_disconnected' && !isMockSignalRunning()) {
           setConnected(false);
           setConnectionStatus('Disconnected');
@@ -1043,7 +1070,7 @@ export const useWebSocket = () => {
           useStore.getState().setLastRealDataAt(null);
         }
         // startSim(); // SIMULATOR — uncomment only for a local fallback without a real device
-        reconnect = setTimeout(connect, 5000);
+        if (!noRetry) reconnect = setTimeout(connect, 5000);
       };
 
       ws.onerror = (err) => {
@@ -1051,7 +1078,12 @@ export const useWebSocket = () => {
       };
     };
 
-    connect();
+    if (!spectatorBlocked()) {
+      connect();
+    } else if (!isMockSignalRunning()) {
+      setConnected(false);
+      setConnectionStatus('Disconnected');
+    }
 
     setMockPacketSink((packet) => {
       handlePacket(packet);
@@ -1077,7 +1109,7 @@ export const useWebSocket = () => {
       }
       stopSim();
     };
-  }, [handlePacket, setConnected, setConnectionStatus, simulationMode, deviceMac, closeSampleSession]);
+  }, [handlePacket, setConnected, setConnectionStatus, simulationMode, deviceMac, currentUserId, currentUserAnonymous, closeSampleSession]);
 
   useEffect(() => {
     const ws = wsRef.current;

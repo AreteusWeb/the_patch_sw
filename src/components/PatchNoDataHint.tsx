@@ -3,7 +3,17 @@ import useStore from '../store/useStore';
 
 /** Shown after 30 s without samples. The button opens the demo and starts it. */
 export default function PatchNoDataHint() {
+  const notOwned = useStore((s) => s.deviceNotOwnedHint);
   const show = useStore((s) => s.patchNoDataHint);
+  if (notOwned) {
+    return (
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <p className="text-[11px] leading-snug text-amber-200/90">
+          This Patch isn't on your account. Add it from the device list.
+        </p>
+      </div>
+    );
+  }
   if (!show) return null;
 
   const openDemo = () => {

@@ -119,6 +119,7 @@ const useStore = create<
   lastRealDataAt: null,
   isSimulatedStream: false,
   patchNoDataHint: false,
+  deviceNotOwnedHint: false,
 
   // Fitness session — front-only state machine (idle → recording → paused → ended)
   fitnessSessionStatus: 'idle',
@@ -215,6 +216,8 @@ const useStore = create<
   setIsSimulatedStream: (simulated) => set({ isSimulatedStream: simulated }),
 
   setPatchNoDataHint: (show) => set({ patchNoDataHint: show }),
+
+  setDeviceNotOwnedHint: (show) => set({ deviceNotOwnedHint: show }),
 
   markAlertsHistorical: () =>
     set((state) => ({
@@ -368,6 +371,7 @@ const useStore = create<
             accountCreatedAt: null,
             bodyWeightKg: null,
             patchNoDataHint: false,
+            deviceNotOwnedHint: false,
           }
         : {}),
     }),

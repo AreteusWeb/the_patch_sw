@@ -124,6 +124,7 @@ export function useMockAutoStart(): void {
       mac = state.deviceMac;
       clearPatchDataWait();
       state.setPatchNoDataHint(false);
+      state.setDeviceNotOwnedHint(false);
     });
   }, []);
 }

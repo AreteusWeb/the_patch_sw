@@ -52,7 +52,6 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
   const advancedEcgMode = useStore(s => s.advancedEcgMode);
   const selectedLeadIndex = useStore(s => s.selectedLeadIndex);
   const channels = desktopChannelsForLeadView(advancedEcgMode, selectedLeadIndex);
-  const single = advancedEcgMode === 'Single';
 
   const paperGrid = ecgGridEnabled ? 'clinical' : 'off';
   const isLive = historyOffset === 0;
@@ -86,7 +85,7 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
     <MultiChannelSweepCanvas
       channels={channels}
       fill
-      minHeight={single ? 0 : 320}
+      minHeight={0}
       frozen={!isLiveData}
     />
   ) : (
@@ -94,8 +93,8 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
       waveforms={waveforms}
       channels={channels}
       fill
-      minHeight={single ? 0 : 320}
-      fitParent={single}
+      minHeight={0}
+      fitParent
       paperGrid={paperGrid}
       paperSpeed={ecgPaperSpeed}
       gain={ecgGain}
@@ -142,7 +141,7 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
   const timeline = (
     <div className="min-h-0 flex-shrink-0 border-t border-[#2a3140] bg-[#0a0a0f] px-4 py-3">
       <PatchNoDataHint />
-      {single && sensorReadouts}
+      {sensorReadouts}
       <div className="flex items-center gap-3">
         <MockSignalButton className="h-8 xl:h-8" />
         <button
@@ -193,49 +192,20 @@ const DesktopCentralArea: React.FC<DesktopCentralAreaProps> = ({ waveforms, buff
     </div>
   );
 
-  if (single) {
-    return (
-      <main
-        className="col-start-1 row-span-7 grid min-h-0 min-w-0 grid-rows-subgrid overflow-hidden bg-[#0a0a0f]"
-        style={{ gridTemplateRows: 'subgrid' }}
-      >
-        <div className="min-h-0 pl-4 pr-0 pt-3 pb-2">
-          {toolbar}
-        </div>
-        <div className="row-span-5 min-h-0 overflow-hidden bg-[#0a0a0f] pl-4 pr-0">
-          <div className="relative h-full min-h-0 overflow-hidden">
-            <MockDataBadge />
-            {traces}
-          </div>
-        </div>
-        {timeline}
-      </main>
-    );
-  }
-
   return (
-    <main className="flex-1 min-w-0 flex flex-col bg-[#0a0a0f] overflow-hidden">
-      <div className={cn(
-        'flex-1 min-h-0 pl-4 pr-0 py-3 flex flex-col gap-3',
-        ecgGridEnabled ? 'overflow-y-auto scrollbar-hide' : 'overflow-hidden'
-      )}>
-        <section className="flex flex-col flex-1 min-h-0">
-          <div className="mb-2 flex-shrink-0">
-            {toolbar}
-          </div>
-
-          <div className={cn(
-            'relative overflow-hidden bg-[#0a0a0f]',
-            ecgGridEnabled ? 'flex-shrink-0' : 'flex-1 min-h-[320px]'
-          )}>
-            <MockDataBadge />
-            {traces}
-          </div>
-
-          {sensorReadouts}
-        </section>
+    <main
+      className="col-start-1 row-span-7 grid min-h-0 min-w-0 grid-rows-subgrid overflow-hidden bg-[#0a0a0f]"
+      style={{ gridTemplateRows: 'subgrid' }}
+    >
+      <div className="min-h-0 pl-4 pr-0 pt-3 pb-2">
+        {toolbar}
       </div>
-
+      <div className="row-span-5 min-h-0 overflow-hidden bg-[#0a0a0f] pl-4 pr-0">
+        <div className="relative h-full min-h-0 overflow-hidden">
+          <MockDataBadge />
+          {traces}
+        </div>
+      </div>
       {timeline}
     </main>
   );

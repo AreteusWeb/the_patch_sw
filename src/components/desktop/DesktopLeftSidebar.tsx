@@ -63,14 +63,13 @@ interface DesktopLeftSidebarProps {
 
 /**
  * Numeric column to the right of the waveforms.
- * Cell order, colors, and relative sizes follow a bedside monitor:
- * ECG across the top, RESP | TEMP, SpO2 with the % bar, BP as sys/dia (mean).
+ * Same layout in Single and All lead views:
+ * ECG, SpO2, RESP, then BP | TEMP, aligned with the Single graph rows.
  */
 const DesktopLeftSidebar: React.FC<DesktopLeftSidebarProps> = () => {
   const vitals = useStore(s => s.vitals);
   const activity = useStore(s => s.activity);
   const bpValue = vitals.bloodPressure.value;
-  const single = useStore(s => s.advancedEcgMode) === 'Single';
   const { freshness } = useDataFreshness();
   const showDash = freshness === 'NO_DATA';
   const washed = freshness === 'STALE';
@@ -94,24 +93,16 @@ const DesktopLeftSidebar: React.FC<DesktopLeftSidebarProps> = () => {
   const tempText = showDash ? '--' : String(vitals.temperature.value);
 
   const digitClass = 'font-bold tabular-nums leading-none tracking-tight';
-  const spo2Size = single
-    ? 'text-[clamp(2.75rem,5vh,4.5rem)]'
-    : 'text-[clamp(5rem,11vh,8.25rem)]';
-  const midSize = single
-    ? 'text-[clamp(2.5rem,4.4vh,3.75rem)]'
-    : 'text-[clamp(4.25rem,9vh,6.5rem)]';
-  const bpSize = single
-    ? 'text-[clamp(2.15rem,3.8vh,3.15rem)]'
-    : 'text-[clamp(3.75rem,8vh,5.75rem)]';
-  const meanSize = single
-    ? 'text-[clamp(1.45rem,2.4vh,2rem)]'
-    : 'text-[clamp(2.25rem,4.2vh,3.35rem)]';
+  const spo2Size = 'text-[clamp(2.75rem,5vh,4.5rem)]';
+  const midSize = 'text-[clamp(2.5rem,4.4vh,3.75rem)]';
+  const bpSize = 'text-[clamp(2.15rem,3.8vh,3.15rem)]';
+  const meanSize = 'text-[clamp(1.45rem,2.4vh,2rem)]';
   const washedClass = washed ? 'text-slate-400' : '';
   const dashClass = 'text-slate-600';
 
   const ecgCell = (
     <div
-      className={cn('flex min-h-0 overflow-hidden border-b px-2.5 py-0', single ? 'h-full' : 'flex-[1.45]', CELL, washed && 'opacity-50')}
+      className={cn('flex h-full min-h-0 overflow-hidden border-b px-2.5 py-0', CELL, washed && 'opacity-50')}
       style={{ containerType: 'size' }}
     >
       <div
@@ -136,20 +127,20 @@ const DesktopLeftSidebar: React.FC<DesktopLeftSidebarProps> = () => {
   );
 
   const respCell = (
-    <div className={cn('flex min-h-0 h-full flex-col overflow-hidden px-2.5 py-1.5', single ? 'border-b' : 'border-r', CELL, washed && 'opacity-50')}>
+    <div className={cn('flex min-h-0 h-full flex-col overflow-hidden border-b px-2.5 py-1.5', CELL, washed && 'opacity-50')}>
       <div className="text-[17px] font-bold leading-none tracking-wide" style={{ color: RESP_COLOR }}>
         RESP
       </div>
       <div
         className="flex min-h-0 flex-1 items-center justify-end gap-1"
-        style={single ? { containerType: 'size' } : undefined}
+        style={{ containerType: 'size' }}
       >
         {!showDash && vitals.respirationRate.trend !== 'stable' && (
           <TrendIcon trend={vitals.respirationRate.trend} />
         )}
         <span
           className={cn(digitClass, midSize, showDash ? dashClass : washedClass)}
-          style={{ color: respColor, fontSize: single ? 'min(4rem, 58cqh)' : undefined }}
+          style={{ color: respColor, fontSize: 'min(4rem, 58cqh)' }}
         >
           {showDash ? '--' : vitals.respirationRate.value}
         </span>
@@ -158,20 +149,20 @@ const DesktopLeftSidebar: React.FC<DesktopLeftSidebarProps> = () => {
   );
 
   const tempCell = (
-    <div className={cn('flex min-h-0 h-full flex-col overflow-hidden px-2.5 py-1.5', single && 'border-l', single && CELL, washed && 'opacity-50')}>
+    <div className={cn('flex min-h-0 h-full flex-col overflow-hidden border-l px-2.5 py-1.5', CELL, washed && 'opacity-50')}>
       <div className="text-[17px] font-bold leading-none tracking-wide text-white">
         TEMP
       </div>
       <div
         className="flex min-h-0 flex-1 items-center justify-end gap-1"
-        style={single ? { containerType: 'size' } : undefined}
+        style={{ containerType: 'size' }}
       >
         {!showDash && vitals.temperature.trend !== 'stable' && (
           <TrendIcon trend={vitals.temperature.trend} />
         )}
         <span
           className={cn(digitClass, midSize, showDash ? dashClass : washedClass)}
-          style={{ color: tempColor, fontSize: single ? 'min(2.5rem, 52cqh)' : undefined }}
+          style={{ color: tempColor, fontSize: 'min(2.5rem, 52cqh)' }}
         >
           {tempText}
         </span>
@@ -180,28 +171,28 @@ const DesktopLeftSidebar: React.FC<DesktopLeftSidebarProps> = () => {
   );
 
   const spo2Cell = (
-    <div className={cn('flex min-h-0 overflow-hidden border-b px-2.5 py-1.5', single ? 'h-full' : 'flex-[1.15]', CELL, washed && 'opacity-50')}>
+    <div className={cn('flex h-full min-h-0 overflow-hidden border-b px-2.5 py-1.5', CELL, washed && 'opacity-50')}>
       <div className="flex flex-1 flex-col min-w-0">
         <div className="text-[17px] font-bold leading-none tracking-wide" style={{ color: SPO2_COLOR }}>
           SpO2
         </div>
         <div
           className="flex min-h-0 flex-1 items-center justify-end gap-1"
-          style={single ? { containerType: 'size' } : undefined}
+          style={{ containerType: 'size' }}
         >
           {!showDash && vitals.spo2.trend !== 'stable' && (
             <TrendIcon trend={vitals.spo2.trend} size={16} />
           )}
           <span
             className={cn(digitClass, spo2Size, showDash ? dashClass : washedClass)}
-            style={{ color: spo2Color, fontSize: single ? 'min(4rem, 58cqh)' : undefined }}
+            style={{ color: spo2Color, fontSize: 'min(4rem, 58cqh)' }}
           >
             {showDash ? '--' : vitals.spo2.value}
           </span>
         </div>
       </div>
       <div className="flex flex-col items-center justify-end gap-1 pl-3 pb-1">
-        <span className={cn('font-bold leading-none', single ? 'text-xl' : 'text-2xl')} style={{ color: SPO2_COLOR }}>%</span>
+        <span className="text-xl font-bold leading-none" style={{ color: SPO2_COLOR }}>%</span>
         <Spo2Bar
           percent={spo2Percent}
           color={spo2Color ?? SPO2_COLOR}
@@ -212,27 +203,27 @@ const DesktopLeftSidebar: React.FC<DesktopLeftSidebarProps> = () => {
   );
 
   const bpCell = (
-    <div className={cn('flex min-h-0 flex-col overflow-hidden px-2.5 py-1.5', single ? 'h-full' : 'flex-1', washed && 'opacity-50')}>
+    <div className={cn('flex h-full min-h-0 flex-col overflow-hidden px-2.5 py-1.5', washed && 'opacity-50')}>
       <div className="flex items-start justify-between">
         <span className="text-[17px] font-bold leading-none tracking-wide text-white">BP</span>
-          <span className={cn('font-semibold leading-none text-slate-300', single ? 'text-xs' : 'text-xl')}>mmHg</span>
+          <span className="text-xs font-semibold leading-none text-slate-300">mmHg</span>
       </div>
       <div
         className="flex min-h-0 min-w-0 flex-1 items-center justify-end gap-2"
-        style={single ? { containerType: 'size' } : undefined}
+        style={{ containerType: 'size' }}
       >
         {!bpDash && vitals.bloodPressure.trend !== 'stable' && (
           <TrendIcon trend={vitals.bloodPressure.trend} size={16} />
         )}
         <span
           className={cn(digitClass, bpSize, bpDash ? dashClass : washedClass)}
-          style={{ color: bpDigit, fontSize: single ? 'min(2rem, 48cqh)' : undefined }}
+          style={{ color: bpDigit, fontSize: 'min(2rem, 48cqh)' }}
         >
           {bpDash ? '---/---' : `${sys}/${dia}`}
         </span>
         <span
           className={cn(digitClass, meanSize, 'pb-0.5', bpDash ? dashClass : washedClass)}
-          style={{ color: bpDigit, fontSize: single ? 'min(1.25rem, 30cqh)' : undefined }}
+          style={{ color: bpDigit, fontSize: 'min(1.25rem, 30cqh)' }}
         >
           {bpDash ? '' : `(${mean})`}
         </span>
@@ -258,42 +249,24 @@ const DesktopLeftSidebar: React.FC<DesktopLeftSidebarProps> = () => {
     </div>
   ) : null;
 
-  if (single) {
-    return (
-      <aside
-        className={cn(
-          'col-start-2 row-span-7 hidden min-h-0 min-w-0 grid-rows-subgrid overflow-hidden bg-[#0a0a0f] min-[1280px]:grid',
-          'border-l border-[#2a3140]',
-        )}
-        style={{ gridTemplateRows: 'subgrid' }}
-      >
-        <div className="min-h-0" />
-        {ecgCell}
-        {spo2Cell}
-        {respCell}
-        <div className={cn('grid h-full min-h-0 grid-cols-[1.45fr_1fr] border-b', CELL)}>
-          {bpCell}
-          {tempCell}
-        </div>
-        <div className="min-h-0" />
-        <div className="min-h-0">{activityCell}</div>
-      </aside>
-    );
-  }
-
   return (
-    <aside className={cn(
-      'hidden min-[1280px]:flex w-[300px] flex-shrink-0 h-full min-h-0 flex-col bg-[#0a0a0f] overflow-hidden',
-      'border-l border-[#2a3140]',
-    )}>
+    <aside
+      className={cn(
+        'col-start-2 row-span-7 hidden min-h-0 min-w-0 grid-rows-subgrid overflow-hidden bg-[#0a0a0f] min-[1280px]:grid',
+        'border-l border-[#2a3140]',
+      )}
+      style={{ gridTemplateRows: 'subgrid' }}
+    >
+      <div className="min-h-0" />
       {ecgCell}
-      <div className={cn('grid min-h-0 flex-1 grid-cols-2 border-b', CELL)}>
-        {respCell}
+      {spo2Cell}
+      {respCell}
+      <div className={cn('grid h-full min-h-0 grid-cols-[1.45fr_1fr] border-b', CELL)}>
+        {bpCell}
         {tempCell}
       </div>
-      {spo2Cell}
-      {bpCell}
-      {activityCell}
+      <div className="min-h-0" />
+      <div className="min-h-0">{activityCell}</div>
     </aside>
   );
 };

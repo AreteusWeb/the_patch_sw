@@ -20,7 +20,7 @@ import RegisterScreen from './RegisterScreen';
  * Provides the user interface for email/password authentication, including password reset
  * request links and a navigation path to create a new user profile.
  */
-export default function LoginScreen() {
+export default function LoginScreen({ onClose }: { onClose?: () => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -81,6 +81,15 @@ export default function LoginScreen() {
 
   return (
     <div className="min-h-screen bg-black flex flex-col items-center justify-center px-6 relative overflow-hidden font-sans">
+      {onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute top-4 right-4 z-20 h-9 px-3 rounded-xl border border-slate-800 bg-slate-900/80 text-[11px] font-medium text-slate-300 hover:text-white"
+        >
+          Close
+        </button>
+      )}
       {/* Ambient background glows */}
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-teal-500/5 rounded-full blur-[120px] pointer-events-none" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-emerald-500/5 rounded-full blur-[120px] pointer-events-none" />

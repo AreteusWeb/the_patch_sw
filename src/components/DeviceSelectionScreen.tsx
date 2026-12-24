@@ -48,6 +48,8 @@ export default function DeviceSelectionScreen() {
   const currentUser = useStore((s) => s.currentUser);
   const setDeviceMac = useStore((s) => s.setDeviceMac);
   const setIsDeviceSelected = useStore((s) => s.setIsDeviceSelected);
+  const setAuthScreenOpen = useStore((s) => s.setAuthScreenOpen);
+  const isGuest = !currentUser;
 
   const [devices, setDevices] = useState<Device[]>([]);
   const [loading, setLoading] = useState(true);
@@ -64,7 +66,11 @@ export default function DeviceSelectionScreen() {
 
   // Subscribe to user document to load and sync devices
   useEffect(() => {
-    if (!currentUser) return;
+    if (!currentUser) {
+      setDevices([]);
+      setLoading(false);
+      return;
+    }
 
     if (IS_LOCAL_MODE) {
       setDevices(loadLocalDevices());
@@ -96,6 +102,15 @@ export default function DeviceSelectionScreen() {
   const handleConnect = (mac: string) => {
     setDeviceMac(mac);
     setIsDeviceSelected(true);
+  };
+
+  // Handle adding a new device to Firestore
+  const openAddDevice = () => {
+    if (!currentUser) {
+      setAuthScreenOpen(true);
+      return;
+    }
+    setShowAddModal(true);
   };
 
   // Handle adding a new device to Firestore
@@ -209,13 +224,17 @@ export default function DeviceSelectionScreen() {
         <button
           type="button"
           onClick={() => {
+            if (isGuest) {
+              setAuthScreenOpen(true);
+              return;
+            }
             void logout();
           }}
-          title="Sign out"
+          title={isGuest ? 'Sign in' : 'Sign out'}
           className="flex items-center gap-1.5 border text-[11px] sm:text-xs font-medium px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shadow-md bg-slate-900/60 hover:bg-rose-500/10 border-slate-800/80 hover:border-rose-500/20 text-slate-400 hover:text-rose-400 active:scale-95"
         >
           <LogOut size={12} />
-          Sign Out
+          {isGuest ? 'Sign in' : 'Sign Out'}
         </button>
       </header>
 
@@ -230,10 +249,10 @@ export default function DeviceSelectionScreen() {
                 My Devices
               </h2>
               <button
-                onClick={() => setShowAddModal(true)}
+                onClick={openAddDevice}
                 className="sm:hidden flex items-center justify-center w-8 h-8 rounded-lg bg-teal-500 text-slate-950 hover:bg-teal-400 transition-all active:scale-95 shrink-0 shadow-md shadow-teal-500/25"
-                title="Add Device"
-                aria-label="Add Device"
+                title={isGuest ? 'Sign in to add a Patch' : 'Add Device'}
+                aria-label={isGuest ? 'Sign in to add a Patch' : 'Add Device'}
               >
                 <Plus size={16} strokeWidth={2.5} />
               </button>
@@ -245,11 +264,11 @@ export default function DeviceSelectionScreen() {
           </div>
 
           <button
-            onClick={() => setShowAddModal(true)}
+            onClick={openAddDevice}
             className="hidden sm:flex items-center justify-center gap-1.5 bg-teal-500/15 hover:bg-teal-500/25 border border-teal-500/40 hover:border-teal-400/60 text-teal-300 hover:text-teal-200 font-medium px-3 py-2 rounded-xl transition-all text-[11px] active:scale-95 shrink-0"
           >
             <Plus size={13} strokeWidth={2.5} />
-            Add Device
+            {isGuest ? 'Sign in to add a Patch' : 'Add Device'}
           </button>
         </div>
 
@@ -272,11 +291,11 @@ export default function DeviceSelectionScreen() {
                 We couldn't find any devices linked to this account. Tap + to add one.
               </p>
               <button
-                onClick={() => setShowAddModal(true)}
+                onClick={openAddDevice}
                 className="mt-4 inline-flex items-center gap-1.5 bg-gradient-to-r from-teal-400 to-emerald-400 text-slate-950 font-medium px-4 py-2.5 rounded-xl text-[11px] active:scale-95"
               >
                 <Plus size={14} strokeWidth={2.5} />
-                Add Device
+                {isGuest ? 'Sign in to add a Patch' : 'Add Device'}
               </button>
             </div>
           ) : (

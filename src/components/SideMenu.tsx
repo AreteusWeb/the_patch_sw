@@ -31,8 +31,11 @@ const SideMenu: React.FC<SideMenuProps> = ({ onOpenAiCoach }) => {
   } = useStore();
   const [activeDrawer, setActiveDrawer] = useState<'alerts' | 'profile' | null>(null);
 
-  const displayName =
-    currentUser?.displayName?.split(' ')[0] ?? currentUser?.email?.split('@')[0] ?? 'User';
+  const isGuest = !currentUser;
+  const setAuthScreenOpen = useStore(s => s.setAuthScreenOpen);
+  const displayName = isGuest
+    ? 'Guest'
+    : (currentUser?.displayName?.split(' ')[0] ?? currentUser?.email?.split('@')[0] ?? 'User');
 
   const handleLogout = async () => {
     setIsAdvancedMenuOpen(false);
@@ -40,6 +43,11 @@ const SideMenu: React.FC<SideMenuProps> = ({ onOpenAiCoach }) => {
   };
 
   const openDrawer = (drawer: 'alerts' | 'profile') => {
+    if (drawer === 'profile' && isGuest) {
+      setIsAdvancedMenuOpen(false);
+      setAuthScreenOpen(true);
+      return;
+    }
     setActiveDrawer(drawer);
     setIsAdvancedMenuOpen(false);
   };
@@ -74,7 +82,7 @@ const SideMenu: React.FC<SideMenuProps> = ({ onOpenAiCoach }) => {
               <div className="flex items-center justify-between px-5 pt-4 pb-4 border-b border-slate-800/80 flex-shrink-0 gap-3">
                 <div className="min-w-0">
                   <p className="text-[11px] font-medium text-[#6B7280]">
-                    Signed in as
+                    {isGuest ? 'Browsing as' : 'Signed in as'}
                   </p>
                   <p className="text-base font-medium text-[#F5F5F5] mt-0.5 truncate leading-tight">
                     {displayName}
@@ -198,15 +206,30 @@ const SideMenu: React.FC<SideMenuProps> = ({ onOpenAiCoach }) => {
                       <ChevronRight size={14} className="ml-auto text-[#6B7280] group-hover:text-[#A0A0A8] transition-colors" />
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      title="Sign out"
-                      className="flex items-center gap-3 w-full px-3.5 py-3 rounded-2xl border border-transparent transition-colors group text-[#A0A0A8] hover:text-rose-400 hover:bg-rose-500/10 hover:border-rose-500/20"
-                    >
-                      <LogOut size={16} className="shrink-0" />
-                      <span className="text-[13px] font-medium">Sign out</span>
-                    </button>
+                    {isGuest ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsAdvancedMenuOpen(false);
+                          setAuthScreenOpen(true);
+                        }}
+                        title="Sign in"
+                        className={navItemClass}
+                      >
+                        <LogOut size={16} className="shrink-0" />
+                        <span className="text-[13px] font-medium">Sign in</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleLogout}
+                        title="Sign out"
+                        className="flex items-center gap-3 w-full px-3.5 py-3 rounded-2xl border border-transparent transition-colors group text-[#A0A0A8] hover:text-rose-400 hover:bg-rose-500/10 hover:border-rose-500/20"
+                      >
+                        <LogOut size={16} className="shrink-0" />
+                        <span className="text-[13px] font-medium">Sign out</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               </nav>

@@ -77,6 +77,8 @@ interface AuthState {
   bodyWeightKg: number | null;
   /** Wall-clock ms when the patch last connected. null while disconnected. */
   patchConnectedAt: number | null;
+  /** Guest opened Sign in. Closing it returns to the guest mock. */
+  authScreenOpen: boolean;
 }
 
 interface AuthActions {
@@ -86,6 +88,7 @@ interface AuthActions {
   setIsDeviceSelected: (selected: boolean) => void;
   setAccountCreatedAt: (ms: number | null) => void;
   setBodyWeightKg: (kg: number | null) => void;
+  setAuthScreenOpen: (open: boolean) => void;
 }
 
 const useStore = create<
@@ -206,6 +209,7 @@ const useStore = create<
   patchConnectedAt: null,
   authLoading: true,
   isDeviceSelected: false,
+  authScreenOpen: false,
 
   // ── Base Actions ───────────────────────────────────────────────────────────
 
@@ -390,6 +394,9 @@ const useStore = create<
 
   setIsDeviceSelected: (selected) =>
     set({ isDeviceSelected: selected }),
+
+  setAuthScreenOpen: (open) =>
+    set({ authScreenOpen: open }),
 
   setActivityType: (type) =>
     set((state) => ({

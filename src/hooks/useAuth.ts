@@ -15,7 +15,11 @@ import {
 } from '../lib/appConfig';
 import { loadLocalBodyWeightKg, parseBodyWeightKg } from '../lib/userWeight';
 import useStore from '../store/useStore';
-import { stopMockPatchSignal } from '../lib/mockPatchSignal';
+import { MOCK_PATCH_MAC, stopMockPatchSignal } from '../lib/mockPatchSignal';
+import {
+  clearAutoStartDecision,
+  resetAutoStartForNextAccount,
+} from '../lib/patchDataWait';
 
 /** Firestore Timestamp | Date | epoch ms → epoch ms. */
 function createdAtToMs(value: unknown): number | null {
@@ -58,6 +62,7 @@ export function useAuth() {
   const setAuthLoading = useStore(s => s.setAuthLoading);
   const setAccountCreatedAt = useStore(s => s.setAccountCreatedAt);
   const setBodyWeightKg = useStore(s => s.setBodyWeightKg);
+  const setIsDeviceSelected = useStore(s => s.setIsDeviceSelected);
   /** One attempt per page load — logout stays logged out until refresh. */
   const autoLoginAttemptedRef = useRef(false);
 
@@ -115,7 +120,8 @@ export function useAuth() {
       }
 
       // ── No Session ───────────────────────────────────────────────────────
-      // Staging: try real email/password once before showing LoginScreen.
+      // Guest. Do not read or write users/{uid}, and write nothing to localStorage.
+      // Staging: try real email/password once before opening as a guest.
       if (AUTO_LOGIN_ENABLED && !autoLoginAttemptedRef.current) {
         autoLoginAttemptedRef.current = true;
         // Keep the Loading screen up while we sign in.
@@ -137,19 +143,21 @@ export function useAuth() {
             `[useAuth] auto-login failed for ${AUTO_LOGIN_EMAIL}: ${code}`
           );
           setCurrentUser(null);
-          setDeviceMac(null);
+          setDeviceMac(MOCK_PATCH_MAC);
+          setIsDeviceSelected(true);
           setAuthLoading(false);
           return;
         }
       }
 
       setCurrentUser(null);
-      setDeviceMac(null);
+      setDeviceMac(MOCK_PATCH_MAC);
+      setIsDeviceSelected(true);
       setAuthLoading(false);
     });
 
     return () => unsub();
-  }, [setCurrentUser, setDeviceMac, setAuthLoading]);
+  }, [setCurrentUser, setDeviceMac, setAuthLoading, setIsDeviceSelected]);
 }
 
 // ─── Auth Helpers ─────────────────────────────────────────────────────────────
@@ -172,7 +180,12 @@ export async function login(email: string, password: string): Promise<void> {
  * (auto-login runs only once per load).
  */
 export async function logout(): Promise<void> {
+  const previousUid = useStore.getState().currentUser?.uid;
   stopMockPatchSignal();
+  // Guest mock may start again after sign-out, including if Stop was pressed.
+  resetAutoStartForNextAccount();
+  clearAutoStartDecision('guest');
+  if (previousUid) clearAutoStartDecision(previousUid);
   if (IS_LOCAL_MODE) {
     console.warn('[useAuth] logout() is a no-op in local mode (no Firebase).');
     return;

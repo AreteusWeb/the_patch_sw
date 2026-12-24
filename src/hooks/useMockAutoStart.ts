@@ -1,11 +1,13 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { arrayUnion, doc, getDoc, updateDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { IS_LOCAL_MODE } from '../lib/appConfig';
 import {
   isMockPatchMac,
   MOCK_PATCH_MAC,
+  isMockSignalRunning,
   startMockPatchSignal,
+  stopMockPatchSignal,
 } from '../lib/mockPatchSignal';
 import {
   armPatchDataWait,
@@ -19,6 +21,7 @@ import {
 import useStore from '../store/useStore';
 
 const LOCAL_DEVICES_KEY = 'thepatch_local_devices';
+const GUEST_AUTO_START_KEY = 'guest';
 
 interface ListedDevice {
   name?: string;
@@ -55,25 +58,47 @@ function realMacs(list: ListedDevice[]): string[] {
  * the list for Switch Device. Silence on a real device does not start
  * the demo.
  */
+function startGuestMock(): void {
+  const { setDeviceMac, setIsDeviceSelected, setPatchNoDataHint } = useStore.getState();
+  setPatchNoDataHint(false);
+  setDeviceMac(MOCK_PATCH_MAC);
+  setIsDeviceSelected(true);
+  window.setTimeout(() => {
+    if (userStoppedMockSignal()) return;
+    if (useStore.getState().currentUser) return;
+    if (!isMockPatchMac(useStore.getState().deviceMac)) return;
+    startMockPatchSignal();
+  }, 0);
+}
+
 export function useMockAutoStart(): void {
   const uid = useStore((s) => s.currentUser?.uid ?? null);
   const authLoading = useStore((s) => s.authLoading);
+  const prevUidRef = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
     if (authLoading) return;
-
-    if (!uid) {
-      clearPatchDataWait();
-      useStore.getState().setPatchNoDataHint(false);
-      return;
-    }
-
-    if (hasDecidedAutoStart(uid)) return;
 
     const isLivePoc =
       typeof window !== 'undefined' &&
       window.location.pathname.replace(/\/$/, '') === '/live-coach-poc';
     if (isLivePoc) return;
+
+    // Guest: no Firestore. Same mock path as an account with no devices.
+    if (!uid) {
+      prevUidRef.current = null;
+      clearPatchDataWait();
+      useStore.getState().setPatchNoDataHint(false);
+      if (hasDecidedAutoStart(GUEST_AUTO_START_KEY)) return;
+      markAutoStartDecided(GUEST_AUTO_START_KEY);
+      startGuestMock();
+      return;
+    }
+
+    const loggedInFromGuest = prevUidRef.current === null;
+    prevUidRef.current = uid;
+
+    if (hasDecidedAutoStart(uid)) return;
 
     let cancelled = false;
     resetAutoStartForNextAccount();
@@ -82,6 +107,28 @@ export function useMockAutoStart(): void {
       const real = await loadRealDevices(uid);
       // A failed read is not "no devices" — stay on the list and let them pick.
       if (real == null || cancelled || hasDecidedAutoStart(uid)) return;
+
+      // Guest signed in mid-session. A real Patch must not mix with the mock.
+      if (loggedInFromGuest && real.length > 0) {
+        stopMockPatchSignal();
+        markAutoStartDecided(uid);
+        const stored = useStore.getState().deviceMac;
+        const preferred =
+          stored && !isMockPatchMac(stored) && real.some((mac) => mac === stored)
+            ? stored
+            : real[0];
+        const { setDeviceMac, setIsDeviceSelected, setPatchNoDataHint } = useStore.getState();
+        setPatchNoDataHint(false);
+        setDeviceMac(preferred);
+        setIsDeviceSelected(true);
+        armPatchDataWait(() => {
+          if (cancelled) return;
+          if (useStore.getState().deviceMac !== preferred) return;
+          useStore.getState().setPatchNoDataHint(true);
+        });
+        return;
+      }
+
       markAutoStartDecided(uid);
 
       if (useStore.getState().isDeviceSelected) {
@@ -186,6 +233,8 @@ async function loadCloudUser(uid: string): Promise<{ devices: ListedDevice[]; de
 
 /** Used by the socket path. Re-exported so the wait and the hint stay in step. */
 export function realPacketArrived(): void {
+  // Real samples win. Stop the demo before those samples are drawn.
+  if (isMockSignalRunning()) stopMockPatchSignal();
   noteRealPacketArrived();
   useStore.getState().setPatchNoDataHint(false);
 }

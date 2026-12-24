@@ -77,10 +77,13 @@ const DesktopPatientBar: React.FC<DesktopPatientBarProps> = ({
     endFitnessSession,
   } = useStore();
 
-  const displayName =
-    currentUser?.displayName ?? currentUser?.email?.split('@')[0] ?? 'Patient';
+  const isGuest = !currentUser;
+  const setAuthScreenOpen = useStore(s => s.setAuthScreenOpen);
+  const displayName = isGuest
+    ? 'Guest'
+    : (currentUser?.displayName ?? currentUser?.email?.split('@')[0] ?? 'Patient');
 
-  const patientId = currentUser?.uid?.slice(0, 8).toUpperCase() ?? '—';
+  const patientId = isGuest ? 'Guest' : (currentUser?.uid?.slice(0, 8).toUpperCase() ?? '—');
   const accountCreatedAt = useStore(s => s.accountCreatedAt);
   const isViewingPast = historyOffset > 0;
   const isFitness = desktopLayout === 'fitness';
@@ -131,6 +134,10 @@ const DesktopPatientBar: React.FC<DesktopPatientBarProps> = ({
           : 'Idle';
 
   const handleFitnessPrimary = () => {
+    if (isGuest) {
+      setAuthScreenOpen(true);
+      return;
+    }
     if (fitnessSessionStatus === 'idle' || fitnessSessionStatus === 'ended') {
       startFitnessSession();
       return;
@@ -301,9 +308,15 @@ const DesktopPatientBar: React.FC<DesktopPatientBarProps> = ({
 
           <button
             type="button"
-            onClick={() => exportSessionJson(isFitness ? 'fitness' : 'clinical')}
+            onClick={() => {
+              if (isGuest) {
+                setAuthScreenOpen(true);
+                return;
+              }
+              exportSessionJson(isFitness ? 'fitness' : 'clinical');
+            }}
             className={actionBtnClass}
-            title={exportLabel}
+            title={isGuest ? 'Sign in to export' : exportLabel}
           >
             <Download size={14} />
             <span className="hidden xl:inline">{exportLabel}</span>
@@ -338,6 +351,17 @@ const DesktopPatientBar: React.FC<DesktopPatientBarProps> = ({
           >
             <Zap size={16} />
           </button>
+
+          {isGuest && (
+            <button
+              type="button"
+              onClick={() => setAuthScreenOpen(true)}
+              className={actionBtnClass}
+              title="Sign in"
+            >
+              Sign in
+            </button>
+          )}
 
           <button
             onClick={() => setIsAdvancedMenuOpen(true)}

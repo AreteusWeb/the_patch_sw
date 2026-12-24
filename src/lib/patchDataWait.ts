@@ -37,6 +37,11 @@ export function resetAutoStartForNextAccount(): void {
   userStoppedMock = false;
 }
 
+/** Logout returns to guest mode, so the mock may auto-start again. */
+export function clearAutoStartDecision(uid: string): void {
+  decidedUids.delete(uid);
+}
+
 export function armPatchDataWait(onTimeout: () => void): void {
   clearPatchDataWait();
   timer = setTimeout(() => {

@@ -232,6 +232,8 @@ const ProfileDrawer: React.FC<ProfileDrawerProps> = ({ open, onClose }) => {
     { key: 'ota',      label: 'Firmware',      icon: RefreshCw, value: currentFwVersion ?? '—' },
   ];
 
+  if (!currentUser) return null;
+
   return (
     <AnimatePresence>
       {open && (

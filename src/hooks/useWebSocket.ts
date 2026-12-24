@@ -1005,15 +1005,12 @@ export const useWebSocket = () => {
         const record = msg as { channels?: unknown; type?: string };
 
         if (record.channels) {
-          if (isMockSignalRunning()) {
-            // Demo owns the trace. Drop the live frame so it cannot clear
-            // isSimulatedStream or draw on top of the mock.
-          } else {
-            realPacketArrived();
-            useStore.getState().setIsSimulatedStream(false);
-            clearMockBpOnRealPacket();
-            handlePacket(msg as { timestamp: number; channels: unknown[] });
-          }
+          // A live frame means a real Patch. Stop the demo first so the
+          // two streams never mix and real data is not flagged simulated.
+          realPacketArrived();
+          useStore.getState().setIsSimulatedStream(false);
+          clearMockBpOnRealPacket();
+          handlePacket(msg as { timestamp: number; channels: unknown[] });
         }
 
         if (record.type === 'auth_ok' && !isMockSignalRunning()) {

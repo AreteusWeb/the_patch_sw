@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import useStore from './store/useStore';
 import { useFirestore } from './hooks/useFirestore';
 import { useAuth } from './hooks/useAuth';
@@ -16,6 +16,7 @@ import DeviceSelectionScreen from './components/DeviceSelectionScreen';
 import LiveCoachPOC from './pages/LiveCoachPOC';
 import { DEV_SHOW_ANY_DEVICE } from './lib/appConfig';
 import { installMockLeaveGuard } from './lib/discardMockSession';
+import { MOCK_PATCH_MAC } from './lib/mockPatchSignal';
 import PwaUpdateBanner from './components/PwaUpdateBanner';
 
 installMockLeaveGuard();
@@ -36,7 +37,27 @@ export default function App() {
   const currentUser = useStore(s => s.currentUser);
   const authLoading = useStore(s => s.authLoading);
   const isDeviceSelected = useStore(s => s.isDeviceSelected);
+  const authScreenOpen = useStore(s => s.authScreenOpen);
+  const setAuthScreenOpen = useStore(s => s.setAuthScreenOpen);
+  const setDeviceMac = useStore(s => s.setDeviceMac);
+  const setIsDeviceSelected = useStore(s => s.setIsDeviceSelected);
   useFirestore();
+  const guestBootedRef = useRef(false);
+
+  // After Firebase restores the session, a null user is a guest on the mock.
+  // Layout effect so the device picker does not flash before the monitor.
+  useLayoutEffect(() => {
+    if (authLoading) return;
+    if (currentUser) {
+      guestBootedRef.current = false;
+      setAuthScreenOpen(false);
+      return;
+    }
+    if (guestBootedRef.current) return;
+    guestBootedRef.current = true;
+    setDeviceMac(MOCK_PATCH_MAC);
+    setIsDeviceSelected(true);
+  }, [authLoading, currentUser, setAuthScreenOpen, setDeviceMac, setIsDeviceSelected]);
 
   const isDesktop = useIsDesktop();
   const isLivePoc =
@@ -61,9 +82,7 @@ export default function App() {
         <p className="text-[9px] text-slate-600 font-bold uppercase tracking-[0.3em]">Loading…</p>
       </div>
     );
-  } else if (currentUser === null) {
-    body = <LoginScreen />;
-  } else if (isLivePoc) {
+  } else if (isLivePoc && currentUser) {
     // Isolated Live POC — skip device selection / dashboard entirely.
     body = <LiveCoachPOC />;
   } else if (!isDeviceSelected && !DEV_SHOW_ANY_DEVICE) {
@@ -76,6 +95,11 @@ export default function App() {
   return (
     <>
       {body}
+      {!authLoading && !currentUser && authScreenOpen && (
+        <div className="fixed inset-0 z-[80] overflow-y-auto bg-black">
+          <LoginScreen onClose={() => setAuthScreenOpen(false)} />
+        </div>
+      )}
       <PwaUpdateBanner />
     </>
   );

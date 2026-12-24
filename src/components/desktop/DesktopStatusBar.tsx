@@ -85,7 +85,13 @@ const DesktopStatusBar: React.FC<DesktopStatusBarProps> = ({
             <span className="text-slate-700">•</span>
             <button
               type="button"
-              onClick={() => exportSessionJson('fitness')}
+              onClick={() => {
+                if (!useStore.getState().currentUser) {
+                  useStore.getState().setAuthScreenOpen(true);
+                  return;
+                }
+                exportSessionJson('fitness');
+              }}
               className="text-slate-600 hover:text-teal-400 cursor-pointer transition-colors"
               title="Download session snapshot as JSON"
             >
@@ -106,7 +112,13 @@ const DesktopStatusBar: React.FC<DesktopStatusBarProps> = ({
             <span className="text-slate-700">•</span>
             <button
               type="button"
-              onClick={() => exportSessionJson('clinical')}
+              onClick={() => {
+                if (!useStore.getState().currentUser) {
+                  useStore.getState().setAuthScreenOpen(true);
+                  return;
+                }
+                exportSessionJson('clinical');
+              }}
               className="text-slate-600 hover:text-teal-400 cursor-pointer transition-colors"
               title="Download monitoring snapshot as JSON"
             >

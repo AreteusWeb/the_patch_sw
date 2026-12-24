@@ -23,10 +23,13 @@ const Header: React.FC<HeaderProps> = ({ coachOpen = false, onToggleCoach }) => 
     setIsAdvancedMenuOpen,
   } = useStore();
 
-  const displayName =
-    currentUser?.displayName?.split(' ')[0]
-    ?? currentUser?.email?.split('@')[0]
-    ?? '';
+  const setAuthScreenOpen = useStore(s => s.setAuthScreenOpen);
+  const isGuest = !currentUser;
+  const displayName = isGuest
+    ? 'Guest'
+    : (currentUser?.displayName?.split(' ')[0]
+      ?? currentUser?.email?.split('@')[0]
+      ?? '');
 
   return (
     <header className="flex items-center gap-1.5 px-3 py-2.5 bg-black relative z-50">
@@ -80,6 +83,15 @@ const Header: React.FC<HeaderProps> = ({ coachOpen = false, onToggleCoach }) => 
         )}
       </div>
       <div className="flex items-center gap-1 flex-shrink-0">
+          {isGuest && (
+            <button
+              type="button"
+              onClick={() => setAuthScreenOpen(true)}
+              className="h-7 px-2 rounded-full bg-slate-900 text-[10px] font-medium text-teal-300 border border-teal-500/40"
+            >
+              Sign in
+            </button>
+          )}
           <MockSignalButton compact />
           <button
             type="button"

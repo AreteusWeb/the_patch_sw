@@ -3,8 +3,10 @@ import useStore from '../store/useStore';
 
 /** Shown after 30 s without samples. The button opens the demo and starts it. */
 export default function PatchNoDataHint() {
+  const currentUser = useStore((s) => s.currentUser);
   const notOwned = useStore((s) => s.deviceNotOwnedHint);
   const show = useStore((s) => s.patchNoDataHint);
+  if (!currentUser) return null;
   if (notOwned) {
     return (
       <div className="mb-2 flex flex-wrap items-center gap-2">

@@ -7,7 +7,7 @@ import { IS_LOCAL_MODE } from '../lib/appConfig';
 import useStore from '../store/useStore';
 import { logout } from '../hooks/useAuth';
 import { cn } from '../utils/cn';
-import { isMockPatchMac, MOCK_PATCH_MAC } from '../lib/mockPatchSignal';
+import { isMockPatchMac, MOCK_PATCH_MAC, startMockPatchSignal } from '../lib/mockPatchSignal';
 import { isDeviceAccount } from '../lib/isDeviceAccount';
 
 // ─── Local mode: device list stored in localStorage ────────────────────────
@@ -103,6 +103,12 @@ export default function DeviceSelectionScreen() {
   const handleConnect = (mac: string) => {
     setDeviceMac(mac);
     setIsDeviceSelected(true);
+    if (!isMockPatchMac(mac)) return;
+    // The monitor mounts on the next turn and registers the packet sink.
+    window.setTimeout(() => {
+      if (!isMockPatchMac(useStore.getState().deviceMac)) return;
+      startMockPatchSignal();
+    }, 0);
   };
 
   // Handle adding a new device to Firestore

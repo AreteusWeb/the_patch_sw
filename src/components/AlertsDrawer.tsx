@@ -8,6 +8,7 @@ import useStore from '../store/useStore';
 import type { ChestEvent } from '../store/useStore';
 import { cn } from '../utils/cn';
 import { SHOW_BLOOD_PRESSURE, SHOW_TEMPERATURE } from '../lib/appConfig';
+import { isDeviceAccount } from '../lib/isDeviceAccount';
 
 const EN_LOCALE = 'en-US';
 
@@ -195,7 +196,7 @@ const AlertsDrawer: React.FC<AlertsDrawerProps> = ({ open, onClose }) => {
   };
 
   const handleConfirmClear = async () => {
-    if (!currentUser) return;
+    if (!isDeviceAccount(currentUser)) return;
     setClearing(true);
     setShowConfirmClear(false);
     await clearUserEvents(currentUser.uid, () => {

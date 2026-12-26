@@ -3,6 +3,7 @@ import { MoreVertical } from 'lucide-react';
 import useStore from '../store/useStore';
 import { cn } from '../utils/cn';
 import MockSignalButton from './MockSignalButton';
+import { isDeviceAccount } from '../lib/isDeviceAccount';
 
 interface HeaderProps {
   /** Mobile: open/close AI Coach pane (same control as desktop patient bar). */
@@ -24,7 +25,7 @@ const Header: React.FC<HeaderProps> = ({ coachOpen = false, onToggleCoach }) => 
   } = useStore();
 
   const setAuthScreenOpen = useStore(s => s.setAuthScreenOpen);
-  const isGuest = !currentUser;
+  const isGuest = !isDeviceAccount(currentUser);
   const displayName = isGuest
     ? 'Guest'
     : (currentUser?.displayName?.split(' ')[0]

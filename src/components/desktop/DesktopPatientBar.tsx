@@ -18,6 +18,7 @@ import { useFitnessSessionElapsed } from '../../hooks/useFitnessSessionElapsed';
 import { exportSessionJson } from '../../utils/exportSessionJson';
 import { useDataFreshness } from '../../hooks/useDataFreshness';
 import { SHOW_BATTERY } from '../../lib/appConfig';
+import { isDeviceAccount } from '../../lib/isDeviceAccount';
 
 /** Calendar day index from account createdAt. Day 1 = the start date. */
 function monitoringDayNumber(startMs: number, now = new Date()): number {
@@ -77,7 +78,7 @@ const DesktopPatientBar: React.FC<DesktopPatientBarProps> = ({
     endFitnessSession,
   } = useStore();
 
-  const isGuest = !currentUser;
+  const isGuest = !isDeviceAccount(currentUser);
   const setAuthScreenOpen = useStore(s => s.setAuthScreenOpen);
   const displayName = isGuest
     ? 'Guest'

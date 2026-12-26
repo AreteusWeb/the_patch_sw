@@ -17,6 +17,7 @@ import LiveCoachPOC from './pages/LiveCoachPOC';
 import { DEV_SHOW_ANY_DEVICE } from './lib/appConfig';
 import { installMockLeaveGuard } from './lib/discardMockSession';
 import { MOCK_PATCH_MAC } from './lib/mockPatchSignal';
+import { isDeviceAccount } from './lib/isDeviceAccount';
 import PwaUpdateBanner from './components/PwaUpdateBanner';
 
 installMockLeaveGuard();
@@ -38,7 +39,9 @@ export default function App() {
   const authLoading = useStore(s => s.authLoading);
   const isDeviceSelected = useStore(s => s.isDeviceSelected);
   const authScreenOpen = useStore(s => s.authScreenOpen);
+  const authNotice = useStore(s => s.authNotice);
   const setAuthScreenOpen = useStore(s => s.setAuthScreenOpen);
+  const setAuthNotice = useStore(s => s.setAuthNotice);
   const setDeviceMac = useStore(s => s.setDeviceMac);
   const setIsDeviceSelected = useStore(s => s.setIsDeviceSelected);
   useFirestore();
@@ -48,7 +51,7 @@ export default function App() {
   // Layout effect so the device picker does not flash before the monitor.
   useLayoutEffect(() => {
     if (authLoading) return;
-    if (currentUser) {
+    if (isDeviceAccount(currentUser)) {
       guestBootedRef.current = false;
       setAuthScreenOpen(false);
       return;
@@ -82,7 +85,7 @@ export default function App() {
         <p className="text-[9px] text-slate-600 font-bold uppercase tracking-[0.3em]">Loading…</p>
       </div>
     );
-  } else if (isLivePoc && currentUser) {
+  } else if (isLivePoc && isDeviceAccount(currentUser)) {
     // Isolated Live POC — skip device selection / dashboard entirely.
     body = <LiveCoachPOC />;
   } else if (!isDeviceSelected && !DEV_SHOW_ANY_DEVICE) {
@@ -95,9 +98,21 @@ export default function App() {
   return (
     <>
       {body}
-      {!authLoading && !currentUser && authScreenOpen && (
+      {!authLoading && !isDeviceAccount(currentUser) && authScreenOpen && (
         <div className="fixed inset-0 z-[80] overflow-y-auto bg-black">
           <LoginScreen onClose={() => setAuthScreenOpen(false)} />
+        </div>
+      )}
+      {authNotice && (
+        <div className="fixed bottom-4 left-1/2 z-[90] w-[min(28rem,calc(100%-2rem))] -translate-x-1/2 rounded-xl border border-slate-700 bg-slate-950/95 px-4 py-3 text-[12px] text-slate-200 shadow-lg">
+          <p>{authNotice}</p>
+          <button
+            type="button"
+            onClick={() => setAuthNotice(null)}
+            className="mt-2 text-[11px] font-medium text-teal-300 hover:text-teal-200"
+          >
+            Dismiss
+          </button>
         </div>
       )}
       <PwaUpdateBanner />

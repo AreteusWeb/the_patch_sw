@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import useStore from '../store/useStore';
 import { IS_LOCAL_MODE } from '../lib/appConfig';
+import { isDeviceAccount } from '../lib/isDeviceAccount';
 import {
   computeTrainingLoad,
   fetchRecentTrainingSessions,
@@ -20,7 +21,8 @@ import {
 const STALE_MS = 10 * 60 * 1000;
 
 export function useTrainingLoadSync(): void {
-  const uid = useStore((s) => s.currentUser?.uid ?? null);
+  const currentUser = useStore((s) => s.currentUser);
+  const uid = isDeviceAccount(currentUser) ? currentUser.uid : null;
   const summaryStatus = useStore((s) => s.fitnessSessionSummary?.status ?? null);
   const requestIdRef = useRef(0);
 

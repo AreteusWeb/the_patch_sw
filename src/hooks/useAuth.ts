@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react';
 import {
+  EmailAuthProvider,
+  linkWithCredential,
   onAuthStateChanged,
+  signInAnonymously,
   signInWithEmailAndPassword,
   signOut,
   type User,
@@ -20,6 +23,20 @@ import {
   clearAutoStartDecision,
   resetAutoStartForNextAccount,
 } from '../lib/patchDataWait';
+import { isDeviceAccount } from '../lib/isDeviceAccount';
+
+const GUEST_CHAT_NOT_MERGED =
+  'The guest chat from this browser was not merged into this account.';
+
+/** One in-flight anonymous sign-in. Shared so two Coach mounts cannot double-call. */
+let anonymousSignIn: Promise<void> | null = null;
+
+function authErrorCode(err: unknown): string {
+  if (err && typeof err === 'object' && 'code' in err) {
+    return String((err as { code?: string }).code);
+  }
+  return '';
+}
 
 /** Firestore Timestamp | Date | epoch ms → epoch ms. */
 function createdAtToMs(value: unknown): number | null {
@@ -79,6 +96,17 @@ export function useAuth() {
     const unsub = onAuthStateChanged(auth!, async (firebaseUser) => {
       const gen = ++authGen;
       if (firebaseUser) {
+        // Anonymous Coach session. Stay a guest: no users/{uid} read or write,
+        // and do not raise the loading gate (that would unmount the monitor).
+        if (firebaseUser.isAnonymous) {
+          setCurrentUser(firebaseUser);
+          const { deviceMac, isDeviceSelected } = useStore.getState();
+          if (!deviceMac) setDeviceMac(MOCK_PATCH_MAC);
+          if (!isDeviceSelected) setIsDeviceSelected(true);
+          setAuthLoading(false);
+          return;
+        }
+
         // Hold the loading gate. The logged-out screen already has
         // authLoading false, and setCurrentUser would otherwise let
         // auto-start read the profile before RegisterScreen finishes it.
@@ -171,7 +199,49 @@ export async function login(email: string, password: string): Promise<void> {
     console.warn('[useAuth] login() is a no-op in local mode (no Firebase).');
     return;
   }
+
+  const current = auth!.currentUser;
+  if (current?.isAnonymous) {
+    try {
+      await linkWithCredential(
+        current,
+        EmailAuthProvider.credential(email, password)
+      );
+      return;
+    } catch (err: unknown) {
+      const code = authErrorCode(err);
+      if (
+        code === 'auth/credential-already-in-use' ||
+        code === 'auth/email-already-in-use'
+      ) {
+        await signInWithEmailAndPassword(auth!, email, password);
+        useStore.getState().setAuthNotice(GUEST_CHAT_NOT_MERGED);
+        return;
+      }
+      throw err;
+    }
+  }
+
   await signInWithEmailAndPassword(auth!, email, password);
+}
+
+/**
+ * Sign in anonymously for AI Coach. Call only when the Coach panel opens
+ * and there is no Firebase user. Never call this on app load.
+ */
+export async function ensureAnonymousCoachAuth(): Promise<void> {
+  if (IS_LOCAL_MODE || !auth) {
+    throw new Error('anonymous_unavailable');
+  }
+  if (auth.currentUser) return;
+  if (!anonymousSignIn) {
+    anonymousSignIn = signInAnonymously(auth)
+      .then(() => undefined)
+      .finally(() => {
+        anonymousSignIn = null;
+      });
+  }
+  await anonymousSignIn;
 }
 
 /**
@@ -180,7 +250,11 @@ export async function login(email: string, password: string): Promise<void> {
  * (auto-login runs only once per load).
  */
 export async function logout(): Promise<void> {
-  const previousUid = useStore.getState().currentUser?.uid;
+  const previousUser = useStore.getState().currentUser;
+  // An anonymous Coach session may stay signed in. Sign out is for real accounts.
+  if (previousUser?.isAnonymous) return;
+
+  const previousUid = previousUser?.uid;
   stopMockPatchSignal();
   // Guest mock may start again after sign-out, including if Stop was pressed.
   resetAutoStartForNextAccount();
@@ -192,3 +266,5 @@ export async function logout(): Promise<void> {
   }
   await signOut(auth!);
 }
+
+export { isDeviceAccount };

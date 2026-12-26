@@ -229,8 +229,8 @@ export function useLiveCoachSession() {
   };
 
   const uploadRecordingBlob = async (blob: Blob, durationSeconds: number) => {
-    if (!currentUser || typeof currentUser.getIdToken !== 'function') {
-      setRecordingNotice('Sign in required to save recording.');
+    if (!currentUser || currentUser.isAnonymous || typeof currentUser.getIdToken !== 'function') {
+      setRecordingNotice('Sign in to use voice');
       return;
     }
     const sessionId = liveSessionIdRef.current;
@@ -801,8 +801,8 @@ export function useLiveCoachSession() {
   };
 
   const fetchLiveToken = async (): Promise<string> => {
-    if (!currentUser || typeof currentUser.getIdToken !== 'function') {
-      throw new Error('Sign in required.');
+    if (!currentUser || currentUser.isAnonymous || typeof currentUser.getIdToken !== 'function') {
+      throw new Error('Sign in to use voice');
     }
     const idToken = await currentUser.getIdToken();
     const res = await fetch(`${API_BASE}/api/coach/live-token`, {
@@ -1051,9 +1051,9 @@ export function useLiveCoachSession() {
 
     unlockAudioContexts();
 
-    if (!currentUser || typeof currentUser.getIdToken !== 'function') {
+    if (!currentUser || currentUser.isAnonymous || typeof currentUser.getIdToken !== 'function') {
       setPhase('error');
-      setError('Sign in required.');
+      setError('Sign in to use voice');
       return;
     }
 

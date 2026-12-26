@@ -14,6 +14,7 @@ import { auth, db } from '../lib/firebase';
 import useStore from '../store/useStore';
 import { API_BASE } from '../lib/appConfig';
 import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from '../lib/legalLinks';
+import { isDeviceAccount } from '../lib/isDeviceAccount';
 
 /**
  * Properties for the ProfileDrawer component.
@@ -69,7 +70,7 @@ const ProfileDrawer: React.FC<ProfileDrawerProps> = ({ open, onClose }) => {
 
   // Pre-fill on open
   useEffect(() => {
-    if (open && currentUser) {
+    if (open && isDeviceAccount(currentUser)) {
       setName(currentUser.displayName ?? '');
       setEmail(currentUser.email ?? '');
       setMac(deviceMac ?? '');
@@ -110,7 +111,7 @@ const ProfileDrawer: React.FC<ProfileDrawerProps> = ({ open, onClose }) => {
   // ── Save handlers ───────────────────────────────────────────────────────────
 
   const saveName = async () => {
-    if (!currentUser || !name.trim()) return;
+    if (!isDeviceAccount(currentUser) || !name.trim()) return;
     setLoading(true); setError(null);
     try {
       await updateProfile(currentUser, { displayName: name.trim() });
@@ -123,7 +124,7 @@ const ProfileDrawer: React.FC<ProfileDrawerProps> = ({ open, onClose }) => {
   };
 
   const saveEmail = async () => {
-    if (!currentUser || !email.trim() || !currentPass) return;
+    if (!isDeviceAccount(currentUser) || !email.trim() || !currentPass) return;
     setLoading(true); setError(null);
     try {
       const credential = EmailAuthProvider.credential(currentUser.email!, currentPass);
@@ -144,7 +145,7 @@ const ProfileDrawer: React.FC<ProfileDrawerProps> = ({ open, onClose }) => {
   };
 
   const savePassword = async () => {
-    if (!currentUser || !newPassword || !currentPass) return;
+    if (!isDeviceAccount(currentUser) || !newPassword || !currentPass) return;
     if (newPassword.length < 6) { setError('Password must be at least 6 characters.'); return; }
     setLoading(true); setError(null);
     try {
@@ -166,7 +167,7 @@ const ProfileDrawer: React.FC<ProfileDrawerProps> = ({ open, onClose }) => {
   };
 
   const saveMac = async () => {
-    if (!currentUser) return;
+    if (!isDeviceAccount(currentUser)) return;
     const normalized = normalizeMac(mac);
     if (!normalized) { setError('Invalid MAC address. Expected format: 58:8C:81:56:41:78'); return; }
     setLoading(true); setError(null);
@@ -182,7 +183,7 @@ const ProfileDrawer: React.FC<ProfileDrawerProps> = ({ open, onClose }) => {
 
   // ── OTA trigger ──────────────────────────────────────────────────────────
   const triggerOta = async () => {
-    if (!currentUser || !deviceMac || !latestFwVersion) return;
+    if (!isDeviceAccount(currentUser) || !deviceMac || !latestFwVersion) return;
     setOtaStatus('triggering');
     setOtaError(null);
     try {
@@ -232,7 +233,7 @@ const ProfileDrawer: React.FC<ProfileDrawerProps> = ({ open, onClose }) => {
     { key: 'ota',      label: 'Firmware',      icon: RefreshCw, value: currentFwVersion ?? '—' },
   ];
 
-  if (!currentUser) return null;
+  if (!isDeviceAccount(currentUser)) return null;
 
   return (
     <AnimatePresence>

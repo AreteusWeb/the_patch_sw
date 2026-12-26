@@ -8,6 +8,7 @@ import useStore from '../store/useStore';
 import { logout } from '../hooks/useAuth';
 import { cn } from '../utils/cn';
 import { isMockPatchMac, MOCK_PATCH_MAC } from '../lib/mockPatchSignal';
+import { isDeviceAccount } from '../lib/isDeviceAccount';
 
 // ─── Local mode: device list stored in localStorage ────────────────────────
 // In cloud mode this list lives in Firestore (users/{uid}.devices). In local
@@ -49,7 +50,7 @@ export default function DeviceSelectionScreen() {
   const setDeviceMac = useStore((s) => s.setDeviceMac);
   const setIsDeviceSelected = useStore((s) => s.setIsDeviceSelected);
   const setAuthScreenOpen = useStore((s) => s.setAuthScreenOpen);
-  const isGuest = !currentUser;
+  const isGuest = !isDeviceAccount(currentUser);
 
   const [devices, setDevices] = useState<Device[]>([]);
   const [loading, setLoading] = useState(true);
@@ -66,7 +67,7 @@ export default function DeviceSelectionScreen() {
 
   // Subscribe to user document to load and sync devices
   useEffect(() => {
-    if (!currentUser) {
+    if (!isDeviceAccount(currentUser)) {
       setDevices([]);
       setLoading(false);
       return;
@@ -106,7 +107,7 @@ export default function DeviceSelectionScreen() {
 
   // Handle adding a new device to Firestore
   const openAddDevice = () => {
-    if (!currentUser) {
+    if (!isDeviceAccount(currentUser)) {
       setAuthScreenOpen(true);
       return;
     }
@@ -116,7 +117,7 @@ export default function DeviceSelectionScreen() {
   // Handle adding a new device to Firestore
   const handleAddDevice = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentUser) return;
+    if (!isDeviceAccount(currentUser)) return;
 
     setModalError(null);
     if (!newName.trim()) {
@@ -166,7 +167,7 @@ export default function DeviceSelectionScreen() {
     : [{ name: 'The Patch Mock', mac: MOCK_PATCH_MAC }, ...devices];
 
   const handleDeleteDevice = async (macToDelete: string) => {
-    if (!currentUser) return;
+    if (!isDeviceAccount(currentUser)) return;
     if (!devices.some((d) => isMockPatchMac(macToDelete) ? isMockPatchMac(d.mac) : d.mac === macToDelete)) {
       setConfirmDeleteMac(null);
       return;

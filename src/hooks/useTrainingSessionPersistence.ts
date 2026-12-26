@@ -17,6 +17,7 @@
 import { useEffect, useRef } from 'react';
 import useStore from '../store/useStore';
 import { IS_LOCAL_MODE } from '../lib/appConfig';
+import { isDeviceAccount } from '../lib/isDeviceAccount';
 import { deriveDataFreshness } from './useDataFreshness';
 import { getHrZone, getFitnessSessionElapsedSec } from '../utils/fitnessMetrics';
 import {
@@ -73,7 +74,8 @@ export function useTrainingSessionPersistence(): void {
       pendingRef.current = [];
       return;
     }
-    const uid = useStore.getState().currentUser?.uid;
+    const account = useStore.getState().currentUser;
+    const uid = isDeviceAccount(account) ? account.uid : null;
     if (!uid || !sessionId) return;
     if (flushingRef.current) return;
 
@@ -102,7 +104,8 @@ export function useTrainingSessionPersistence(): void {
     const samples = sessionSamplesRef.current.slice();
     const result = computeTrainingSessionSummary(samples, accumulatedMs);
 
-    const uid = useStore.getState().currentUser?.uid;
+    const account = useStore.getState().currentUser;
+    const uid = isDeviceAccount(account) ? account.uid : null;
     if (uid && sessionId && !IS_LOCAL_MODE) {
       try {
         await writeTrainingSessionSummary(uid, sessionId, result);
@@ -135,7 +138,7 @@ export function useTrainingSessionPersistence(): void {
 
     if (prev === next) return;
 
-    const uid = currentUser?.uid;
+    const uid = isDeviceAccount(currentUser) ? currentUser.uid : null;
     const run = async () => {
       // idle/ended → recording = brand-new Start Session (not Resume).
       if (

@@ -2,6 +2,7 @@ import { doc, updateDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { IS_LOCAL_MODE } from './appConfig';
 import useStore from '../store/useStore';
+import { isDeviceAccount } from './isDeviceAccount';
 
 const LOCAL_KEY_PREFIX = 'thepatch.bodyWeightKg.';
 
@@ -30,8 +31,9 @@ export function saveLocalBodyWeightKg(uid: string, kg: number): void {
 
 /** Persist weight on the existing users/{uid} profile, or localStorage in local mode. */
 export async function persistBodyWeightKg(kg: number): Promise<void> {
-  const uid = useStore.getState().currentUser?.uid;
-  if (!uid) throw new Error('Sign in required to save weight.');
+  const user = useStore.getState().currentUser;
+  if (!isDeviceAccount(user)) throw new Error('Sign in required to save weight.');
+  const uid = user.uid;
 
   useStore.getState().setBodyWeightKg(kg);
 

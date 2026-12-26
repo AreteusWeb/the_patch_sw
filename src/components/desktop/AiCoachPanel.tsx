@@ -11,7 +11,11 @@ import {
   PanelLeft,
 } from 'lucide-react';
 import useStore from '../../store/useStore';
-import { API_BASE, SHOW_VOICE_VIDEO } from '../../lib/appConfig';
+import { API_BASE, IS_LOCAL_MODE, SHOW_VOICE_VIDEO } from '../../lib/appConfig';
+import { auth } from '../../lib/firebase';
+import { ensureAnonymousCoachAuth } from '../../hooks/useAuth';
+import { isDeviceAccount } from '../../lib/isDeviceAccount';
+import { coachErrorView } from '../../lib/coachErrors';
 import { buildTrainingLoadSnapshot } from '../../lib/trainingLoad';
 import { estimatedCaloriesForSnapshot } from '../../hooks/useCalorieElapsed';
 import { cn } from '../../utils/cn';
@@ -832,6 +836,9 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
   /** Fetching active session from GET /api/coach/session on panel mount. */
   const [historyLoading, setHistoryLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorShowSignIn, setErrorShowSignIn] = useState(false);
+  const setAuthScreenOpen = useStore(s => s.setAuthScreenOpen);
+  const guestVoice = !isDeviceAccount(currentUser);
   const [sessionLimitReached, setSessionLimitReached] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [voiceMode, setVoiceMode] = useState(false);
@@ -895,11 +902,36 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
   loadingRef.current = loading;
   sessionIdRef.current = sessionId;
 
+  const showCoachError = (message: string, showSignIn = false) => {
+    setError(message);
+    setErrorShowSignIn(showSignIn);
+  };
+
+  const applyCoachHttpError = (
+    status: number,
+    data: { error?: unknown; message?: unknown } | null,
+    fallback: string
+  ) => {
+    const mapped = coachErrorView(status, data?.error);
+    if (mapped) {
+      showCoachError(mapped.message, mapped.showSignIn);
+      return;
+    }
+    if (data?.error === 'unauthorized') {
+      showCoachError('Session expired — sign in again.');
+      return;
+    }
+    showCoachError(fallback);
+  };
+
+  const coachUser = () => useStore.getState().currentUser ?? auth?.currentUser ?? null;
+
   const authHeaders = async (): Promise<Record<string, string> | null> => {
-    if (!currentUser || typeof currentUser.getIdToken !== 'function') {
+    const user = coachUser();
+    if (!user || typeof user.getIdToken !== 'function') {
       return null;
     }
-    const token = await currentUser.getIdToken();
+    const token = await user.getIdToken();
     return { Authorization: `Bearer ${token}` };
   };
 
@@ -962,12 +994,13 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
 
     const headers = await authHeaders();
     if (!headers) {
-      setError('Sign in required to chat with the AI Coach.');
+      showCoachError('Sign in required to chat with the AI Coach.');
       return;
     }
 
     setOpeningSessionId(id);
     setError(null);
+    setErrorShowSignIn(false);
     stopListening();
     cancelSpeech();
 
@@ -979,12 +1012,12 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         console.warn('[AiCoach] open session failed:', res.status);
-        setError('Could not open that conversation.');
+        applyCoachHttpError(res.status, data, 'Could not open that conversation.');
         return;
       }
       const session = data?.session;
       if (!session || typeof session.sessionId !== 'string') {
-        setError('Could not open that conversation.');
+        showCoachError('Could not open that conversation.');
         return;
       }
       const hydrated = parseCoachUiMessages(session.messages);
@@ -997,7 +1030,7 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
       closeHistoryIfOverlay();
     } catch (err) {
       console.warn('[AiCoach] open session error:', err);
-      setError('Could not open that conversation.');
+      showCoachError('Could not open that conversation.');
     } finally {
       setOpeningSessionId(null);
     }
@@ -1009,12 +1042,39 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
    * on null / failure, leave the chat empty — never block sending.
    * History sidebar is loaded in parallel (does not replace bootstrap).
    */
+  // Anonymous Coach auth only when this panel opens. Never on app load.
+  useEffect(() => {
+    let cancelled = false;
+    const signInGuest = async () => {
+      if (IS_LOCAL_MODE || !auth) return;
+      if (auth.currentUser) return;
+      try {
+        await ensureAnonymousCoachAuth();
+      } catch (err) {
+        console.warn('[AiCoach] anonymous sign-in failed:', err);
+        if (!cancelled) {
+          showCoachError('AI Coach is unavailable right now.');
+          setHistoryLoading(false);
+        }
+      }
+    };
+    void signInGuest();
+    return () => {
+      cancelled = true;
+    };
+    // Mount only — do not retry in a loop if anonymous auth fails.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
 
     const bootstrap = async () => {
-      if (!currentUser || typeof currentUser.getIdToken !== 'function') {
-        if (!cancelled) setHistoryLoading(false);
+      const user = coachUser();
+      if (!user || typeof user.getIdToken !== 'function') {
+        if (!cancelled && (IS_LOCAL_MODE || auth?.currentUser)) {
+          setHistoryLoading(false);
+        }
         return;
       }
 
@@ -1022,7 +1082,7 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
       void refreshSessionList();
 
       try {
-        const token = await currentUser.getIdToken();
+        const token = await user.getIdToken();
         const res = await fetch(`${API_BASE}/api/coach/session`, {
           method: 'GET',
           headers: { Authorization: `Bearer ${token}` },
@@ -1030,6 +1090,10 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
 
         if (!res.ok) {
           console.warn('[AiCoach] session bootstrap failed:', res.status);
+          const data = await res.json().catch(() => ({}));
+          if (!cancelled) {
+            applyCoachHttpError(res.status, data, 'Could not reach the AI Coach.');
+          }
           return;
         }
 
@@ -1174,6 +1238,7 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
   }, [stopListening, cancelSpeech]);
 
   const selectInteractionMode = (mode: CoachInteractionMode) => {
+    if (mode === 'live' && guestVoice) return;
     // Switching away from Voice & Video unmounts LiveCoachSessionView →
     // useLiveCoachSession cleanup stops cam/mic/WS.
     setInteractionMode(mode);
@@ -1215,13 +1280,14 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
   const startNewConversation = async () => {
     if (startingNew || loading || historyLoading) return;
 
-    if (!currentUser || typeof currentUser.getIdToken !== 'function') {
-      setError('Sign in required to chat with the AI Coach.');
+    if (!coachUser() || typeof coachUser()?.getIdToken !== 'function') {
+      showCoachError('Sign in required to chat with the AI Coach.');
       return;
     }
 
     setStartingNew(true);
     setError(null);
+    setErrorShowSignIn(false);
     // Clear selected thread before creating a new one so a failed request
     // cannot leave a stale sessionId pointing at the previous conversation.
     setSessionId(null);
@@ -1231,7 +1297,12 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
     cancelSpeech();
 
     try {
-      const token = await currentUser.getIdToken();
+      const user = coachUser();
+      if (!user || typeof user.getIdToken !== 'function') {
+        showCoachError('Sign in required to chat with the AI Coach.');
+        return;
+      }
+      const token = await user.getIdToken();
       const res = await fetch(`${API_BASE}/api/coach/new-session`, {
         method: 'POST',
         headers: {
@@ -1244,10 +1315,10 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        setError(
-          data?.error === 'unauthorized'
-            ? 'Session expired — sign in again.'
-            : 'Could not start a new conversation.'
+        applyCoachHttpError(
+          res.status,
+          data,
+          'Could not start a new conversation.'
         );
         return;
       }
@@ -1269,7 +1340,7 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
       }
       resumeVoiceListening();
     } catch {
-      setError('Network error — could not start a new conversation.');
+      showCoachError('Network error — could not start a new conversation.');
     } finally {
       setStartingNew(false);
     }
@@ -1302,7 +1373,7 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
 
     const headers = await authHeaders();
     if (!headers) {
-      setError('Sign in required to chat with the AI Coach.');
+      showCoachError('Sign in required to chat with the AI Coach.');
       return;
     }
 
@@ -1354,8 +1425,9 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
     const text = (overrideText ?? input).trim();
     if (!text || loading || startingNew || historyLoading || sessionLimitReached) return;
 
-    if (!currentUser || typeof currentUser.getIdToken !== 'function') {
-      setError('Sign in required to chat with the AI Coach.');
+    const user = coachUser();
+    if (!user || typeof user.getIdToken !== 'function') {
+      showCoachError('Sign in required to chat with the AI Coach.');
       return;
     }
 
@@ -1363,6 +1435,7 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
     stopListening();
     setVoiceDraft(false);
     setError(null);
+    setErrorShowSignIn(false);
     setInput('');
     stickToBottomRef.current = true;
     window.setTimeout(() => resizeComposer(), 0);
@@ -1382,7 +1455,7 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
     const startsNewSession = !sessionIdRef.current && draftNewSessionRef.current;
 
     try {
-      const token = await currentUser.getIdToken();
+      const token = await user.getIdToken();
       const res = await fetch(`${API_BASE}/api/coach/message`, {
         method: 'POST',
         headers: {
@@ -1404,14 +1477,14 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
       if (!res.ok) {
         if (data?.error === 'session_not_found') {
           enterDraftConversation();
-          setError('This conversation was deleted. Send your message again to start a new one.');
+          showCoachError('This conversation was deleted. Send your message again to start a new one.');
           void refreshSessionList();
           return;
         }
 
         if (data?.error === 'session_limit_reached') {
           setSessionLimitReached(true);
-          setError(
+          showCoachError(
             data.message ||
               'This coaching session has reached its message limit. Please start a new conversation.'
           );
@@ -1420,12 +1493,19 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
           return;
         }
 
+        const mapped = coachErrorView(res.status, data?.error);
+        if (mapped) {
+          showCoachError(mapped.message, mapped.showSignIn);
+          resumeVoiceListening();
+          return;
+        }
+
         const msg =
           data?.error === 'unauthorized' ? 'Session expired — sign in again.' :
           data?.error === 'missing_message' ? 'Message was empty.' :
           data?.error === 'coach_failed' ? 'Coach could not reply. Try again.' :
           'Could not reach the AI Coach.';
-        setError(msg);
+        showCoachError(msg);
         resumeVoiceListening();
         return;
       }
@@ -1573,7 +1653,7 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
         if (!started) resumeVoiceListening();
       }
     } catch {
-      setError('Network error — could not reach the coach server.');
+      showCoachError('Network error — could not reach the coach server.');
       resumeVoiceListening();
     } finally {
       setLoading(false);
@@ -1586,7 +1666,7 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
   sendMessageRef.current = sendMessage;
 
   const handleVoiceToggle = () => {
-    if (!voiceSupported || sessionLimitReached) return;
+    if (guestVoice || !voiceSupported || sessionLimitReached) return;
 
     // Interrupt coach speech → listen immediately.
     if (isSpeaking) {
@@ -1612,6 +1692,7 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
     setVoiceMode(true);
     voiceModeRef.current = true;
     setError(null);
+    setErrorShowSignIn(false);
     // Blur so the soft keyboard / viewport chrome doesn't fight STT updates.
     inputRef.current?.blur();
     startListening();
@@ -1741,8 +1822,10 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
           <button
             type="button"
             onClick={() => selectInteractionMode('live')}
+            disabled={guestVoice}
+            title={guestVoice ? 'Sign in to use voice' : undefined}
             className={cn(
-              'flex-1 px-3 py-1.5 rounded-full text-[11px] font-semibold uppercase tracking-[0.1em] transition-all',
+              'flex-1 px-3 py-1.5 rounded-full text-[11px] font-semibold uppercase tracking-[0.1em] transition-all disabled:opacity-40',
               interactionMode === 'live'
                 ? 'bg-slate-700 text-white shadow-sm'
                 : 'text-slate-500 hover:text-slate-300'
@@ -1902,6 +1985,15 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
             {error && (
               <div className="mb-3 space-y-2">
                 <p className="text-[11px] text-rose-400 leading-[1.45]">{error}</p>
+                {errorShowSignIn && (
+                  <button
+                    type="button"
+                    onClick={() => setAuthScreenOpen(true)}
+                    className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-teal-500/40 bg-transparent text-[10px] font-bold uppercase tracking-wider text-teal-400 hover:bg-teal-500/10 transition-colors"
+                  >
+                    Sign in
+                  </button>
+                )}
                 {sessionLimitReached && (
                   <button
                     type="button"
@@ -1992,7 +2084,7 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
               <button
                 type="button"
                 onClick={handleVoiceToggle}
-                disabled={!voiceSupported || sessionLimitReached}
+                disabled={guestVoice || !voiceSupported || sessionLimitReached}
                 className={cn(
                   'relative w-11 h-11 flex items-center justify-center rounded-2xl shrink-0 overflow-hidden transition-all disabled:opacity-35',
                   voiceState === 'listening' &&
@@ -2005,20 +2097,24 @@ const AiCoachPanel: React.FC<AiCoachPanelProps> = ({
                     'bg-teal-500 text-slate-950 hover:bg-teal-400 active:bg-teal-600 active:scale-[0.97]'
                 )}
                 title={
-                  !voiceSupported
-                    ? 'Voice mode not supported in this browser'
-                    : voiceState === 'speaking'
-                      ? 'Tap to interrupt'
+                  guestVoice
+                    ? 'Sign in to use voice'
+                    : !voiceSupported
+                      ? 'Voice mode not supported in this browser'
+                      : voiceState === 'speaking'
+                        ? 'Tap to interrupt'
+                        : voiceMode
+                          ? 'Stop voice mode'
+                          : 'Start voice mode'
+                }
+                aria-label={
+                  guestVoice
+                    ? 'Sign in to use voice'
+                    : !voiceSupported
+                      ? 'Voice mode not supported'
                       : voiceMode
                         ? 'Stop voice mode'
                         : 'Start voice mode'
-                }
-                aria-label={
-                  !voiceSupported
-                    ? 'Voice mode not supported'
-                    : voiceMode
-                      ? 'Stop voice mode'
-                      : 'Start voice mode'
                 }
               >
                 {voiceState === 'speaking' ? (

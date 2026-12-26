@@ -1,12 +1,30 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Mail, Lock, User, Cpu, ChevronRight } from 'lucide-react';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import {
+  createUserWithEmailAndPassword,
+  EmailAuthProvider,
+  linkWithCredential,
+  signInWithEmailAndPassword,
+  updateProfile,
+  type User as FirebaseUser,
+} from 'firebase/auth';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { IS_LOCAL_MODE } from '../lib/appConfig';
 import { isMockPatchMac } from '../lib/mockPatchSignal';
 import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from '../lib/legalLinks';
+import useStore from '../store/useStore';
+
+const GUEST_CHAT_NOT_MERGED =
+  'The guest chat from this browser was not merged into this account.';
+
+function authErrorCode(err: unknown): string {
+  if (err && typeof err === 'object' && 'code' in err) {
+    return String((err as { code?: string }).code);
+  }
+  return '';
+}
 
 /**
  * Properties for the RegisterScreen component.
@@ -74,8 +92,33 @@ export default function RegisterScreen({ onBackToLogin }: RegisterScreenProps) {
 
     setLoading(true);
     try {
-      // 1. Create account in Firebase Auth
-      const { user } = await createUserWithEmailAndPassword(auth, email.trim(), password);
+      // 1. Create account in Firebase Auth. An anonymous Coach session is
+      // linked so the same uid keeps the guest chat.
+      let user: FirebaseUser;
+      const current = auth.currentUser;
+      if (current?.isAnonymous) {
+        try {
+          const linked = await linkWithCredential(
+            current,
+            EmailAuthProvider.credential(email.trim(), password)
+          );
+          user = linked.user;
+        } catch (err: unknown) {
+          const code = authErrorCode(err);
+          if (
+            code === 'auth/credential-already-in-use' ||
+            code === 'auth/email-already-in-use'
+          ) {
+            await signInWithEmailAndPassword(auth, email.trim(), password);
+            useStore.getState().setAuthNotice(GUEST_CHAT_NOT_MERGED);
+            return;
+          }
+          throw err;
+        }
+      } else {
+        const created = await createUserWithEmailAndPassword(auth, email.trim(), password);
+        user = created.user;
+      }
 
       // 2. Save displayName in the Auth profile
       await updateProfile(user, { displayName: name.trim() });

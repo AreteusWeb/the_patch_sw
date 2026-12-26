@@ -7,6 +7,7 @@ import {
   saveEventWithVitals,
   processedFirestoreIds,
 } from '../hooks/useFirestore';
+import { isDeviceAccount } from '../lib/isDeviceAccount';
 
 /**
  * Represents the type of physiological event detected.
@@ -79,6 +80,8 @@ interface AuthState {
   patchConnectedAt: number | null;
   /** Guest opened Sign in. Closing it returns to the guest mock. */
   authScreenOpen: boolean;
+  /** Short note after signing into an existing account from an anonymous session. */
+  authNotice: string | null;
 }
 
 interface AuthActions {
@@ -89,6 +92,7 @@ interface AuthActions {
   setAccountCreatedAt: (ms: number | null) => void;
   setBodyWeightKg: (kg: number | null) => void;
   setAuthScreenOpen: (open: boolean) => void;
+  setAuthNotice: (notice: string | null) => void;
 }
 
 const useStore = create<
@@ -210,6 +214,7 @@ const useStore = create<
   authLoading: true,
   isDeviceSelected: false,
   authScreenOpen: false,
+  authNotice: null,
 
   // ── Base Actions ───────────────────────────────────────────────────────────
 
@@ -398,6 +403,9 @@ const useStore = create<
   setAuthScreenOpen: (open) =>
     set({ authScreenOpen: open }),
 
+  setAuthNotice: (notice) =>
+    set({ authNotice: notice }),
+
   setActivityType: (type) =>
     set((state) => ({
       activity: {
@@ -449,7 +457,7 @@ const useStore = create<
       };
 
       const v = state.vitals;
-      const userId = state.currentUser?.uid;
+      const userId = isDeviceAccount(state.currentUser) ? state.currentUser.uid : null;
 
       // Only persist in Firestore if it does NOT come from Firestore (prevents loop)
       if (!skipAlert && userId) {

@@ -47,6 +47,7 @@ import { auth } from '../lib/firebase';
 import { WS_URL, IS_LOCAL_MODE, SWEEP_GRAPH_ENABLED } from '../lib/appConfig';
 import { sweepFeed } from '../lib/sweepFeed';
 import { isMockPatchMac, isMockSignalRunning, setMockPacketSink } from '../lib/mockPatchSignal';
+import { isDeviceAccount } from '../lib/isDeviceAccount';
 import { installMockBp } from '../lib/mockVitals';
 import { applyBpReading, clearMockBpOnRealPacket } from '../lib/bpReading';
 import { ingestMockAccel } from '../lib/motionReading';
@@ -942,7 +943,7 @@ export const useWebSocket = () => {
       const user = useStore.getState().currentUser;
       // The demo feeds packets locally. Guests cannot own a Patch.
       if (isMockPatchMac(mac)) return true;
-      if (!IS_LOCAL_MODE && (!user || user.isAnonymous)) return true;
+      if (!IS_LOCAL_MODE && !isDeviceAccount(user)) return true;
       return false;
     };
 
@@ -973,9 +974,9 @@ export const useWebSocket = () => {
 
         const user = await waitForAuthUser();
 
-        if (!user || wsRef.current !== ws) {
+        if (!isDeviceAccount(user) || wsRef.current !== ws) {
           if (wsRef.current === ws) {
-            console.warn('[WS] onopen: no authenticated user, closing');
+            console.warn('[WS] onopen: no device account, closing');
             ws.close();
           }
           return;

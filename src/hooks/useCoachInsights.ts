@@ -164,7 +164,9 @@ export function useCoachInsights(): CoachInsightsState {
         loading: false,
       });
     } catch (err) {
+      // Stay quiet. Do not retry a failed insights request.
       console.warn('[useCoachInsights] fetch failed:', err);
+      pendingRef.current = false;
       setState((prev) => ({
         ...prev,
         loading: false,

@@ -3,6 +3,7 @@ import { collection, onSnapshot, orderBy, query, limit, addDoc, where } from 'fi
 import { db } from '../lib/firebase';
 import { IS_LOCAL_MODE } from '../lib/appConfig';
 import useStore from '../store/useStore';
+import { isDeviceAccount } from '../lib/isDeviceAccount';
 import type { EventType } from '../store/useStore';
 
 const VALID_EVENT_TYPES = new Set<EventType>([
@@ -113,7 +114,7 @@ export function useFirestore() {
     useEffect(() => {
         // Local mode: no Firestore, no remote event history.
         if (IS_LOCAL_MODE) return;
-        if (!currentUser) return;
+        if (!isDeviceAccount(currentUser)) return;
 
         const q = query(
             collection(db!, 'events'),

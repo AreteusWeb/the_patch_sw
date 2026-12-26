@@ -1,12 +1,13 @@
 import { isMockPatchMac, MOCK_PATCH_MAC, startMockPatchSignal } from '../lib/mockPatchSignal';
 import useStore from '../store/useStore';
+import { isDeviceAccount } from '../lib/isDeviceAccount';
 
 /** Shown after 30 s without samples. The button opens the demo and starts it. */
 export default function PatchNoDataHint() {
   const currentUser = useStore((s) => s.currentUser);
   const notOwned = useStore((s) => s.deviceNotOwnedHint);
   const show = useStore((s) => s.patchNoDataHint);
-  if (!currentUser) return null;
+  if (!isDeviceAccount(currentUser)) return null;
   if (notOwned) {
     return (
       <div className="mb-2 flex flex-wrap items-center gap-2">

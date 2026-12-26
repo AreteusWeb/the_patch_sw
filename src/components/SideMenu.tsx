@@ -8,6 +8,7 @@ import AlertsDrawer from './AlertsDrawer';
 import ProfileDrawer from './ProfileDrawer';
 import { backdropMotion, drawerMotion } from '../utils/motionPresets';
 import { cn } from '../utils/cn';
+import { isDeviceAccount } from '../lib/isDeviceAccount';
 
 interface SideMenuProps {
   /** Mobile: open AI Coach as full-screen sheet. Omit on desktop (bar button). */
@@ -31,7 +32,7 @@ const SideMenu: React.FC<SideMenuProps> = ({ onOpenAiCoach }) => {
   } = useStore();
   const [activeDrawer, setActiveDrawer] = useState<'alerts' | 'profile' | null>(null);
 
-  const isGuest = !currentUser;
+  const isGuest = !isDeviceAccount(currentUser);
   const setAuthScreenOpen = useStore(s => s.setAuthScreenOpen);
   const displayName = isGuest
     ? 'Guest'

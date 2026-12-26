@@ -6,6 +6,7 @@ import { useFitnessSessionElapsed } from '../../hooks/useFitnessSessionElapsed';
 import { exportSessionJson } from '../../utils/exportSessionJson';
 import WeightPrompt from '../WeightPrompt';
 import { SHOW_CALORIES } from '../../lib/appConfig';
+import { isDeviceAccount } from '../../lib/isDeviceAccount';
 
 /**
  * DesktopStatusBar
@@ -86,7 +87,7 @@ const DesktopStatusBar: React.FC<DesktopStatusBarProps> = ({
             <button
               type="button"
               onClick={() => {
-                if (!useStore.getState().currentUser) {
+                if (!isDeviceAccount(useStore.getState().currentUser)) {
                   useStore.getState().setAuthScreenOpen(true);
                   return;
                 }
@@ -113,7 +114,7 @@ const DesktopStatusBar: React.FC<DesktopStatusBarProps> = ({
             <button
               type="button"
               onClick={() => {
-                if (!useStore.getState().currentUser) {
+                if (!isDeviceAccount(useStore.getState().currentUser)) {
                   useStore.getState().setAuthScreenOpen(true);
                   return;
                 }

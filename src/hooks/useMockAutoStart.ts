@@ -19,6 +19,7 @@ import {
   userStoppedMockSignal,
 } from '../lib/patchDataWait';
 import useStore from '../store/useStore';
+import { isDeviceAccount } from '../lib/isDeviceAccount';
 
 const LOCAL_DEVICES_KEY = 'thepatch_local_devices';
 const GUEST_AUTO_START_KEY = 'guest';
@@ -65,14 +66,15 @@ function startGuestMock(): void {
   setIsDeviceSelected(true);
   window.setTimeout(() => {
     if (userStoppedMockSignal()) return;
-    if (useStore.getState().currentUser) return;
+    if (isDeviceAccount(useStore.getState().currentUser)) return;
     if (!isMockPatchMac(useStore.getState().deviceMac)) return;
     startMockPatchSignal();
   }, 0);
 }
 
 export function useMockAutoStart(): void {
-  const uid = useStore((s) => s.currentUser?.uid ?? null);
+  const currentUser = useStore((s) => s.currentUser);
+  const uid = isDeviceAccount(currentUser) ? currentUser.uid : null;
   const authLoading = useStore((s) => s.authLoading);
   const prevUidRef = useRef<string | null | undefined>(undefined);
 

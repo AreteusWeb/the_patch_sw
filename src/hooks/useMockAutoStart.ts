@@ -110,24 +110,16 @@ export function useMockAutoStart(): void {
       // A failed read is not "no devices" — stay on the list and let them pick.
       if (real == null || cancelled || hasDecidedAutoStart(uid)) return;
 
-      // Guest signed in mid-session. A real Patch must not mix with the mock.
-      if (loggedInFromGuest && real.length > 0) {
+      // Guest signed in or created an account. Stop the mock and let them
+      // pick a Patch on My Devices, including a MAC entered at register.
+      if (loggedInFromGuest) {
         stopMockPatchSignal();
         markAutoStartDecided(uid);
-        const stored = useStore.getState().deviceMac;
-        const preferred =
-          stored && !isMockPatchMac(stored) && real.some((mac) => mac === stored)
-            ? stored
-            : real[0];
-        const { setDeviceMac, setIsDeviceSelected, setPatchNoDataHint } = useStore.getState();
+        const { setIsDeviceSelected, setPatchNoDataHint, setDeviceNotOwnedHint } =
+          useStore.getState();
         setPatchNoDataHint(false);
-        setDeviceMac(preferred);
-        setIsDeviceSelected(true);
-        armPatchDataWait(() => {
-          if (cancelled) return;
-          if (useStore.getState().deviceMac !== preferred) return;
-          useStore.getState().setPatchNoDataHint(true);
-        });
+        setDeviceNotOwnedHint(false);
+        setIsDeviceSelected(false);
         return;
       }
 

@@ -3,6 +3,7 @@ import {
   EmailAuthProvider,
   linkWithCredential,
   onAuthStateChanged,
+  onIdTokenChanged,
   signInAnonymously,
   signInWithEmailAndPassword,
   signOut,
@@ -30,6 +31,12 @@ const GUEST_CHAT_NOT_MERGED =
 
 /** One in-flight anonymous sign-in. Shared so two Coach mounts cannot double-call. */
 let anonymousSignIn: Promise<void> | null = null;
+
+/**
+ * linkWithCredential keeps the same uid, so onAuthStateChanged does not fire.
+ * useAuth registers this so login/register can publish the upgraded user.
+ */
+let applyAuthUser: ((firebaseUser: User | null) => Promise<void>) | null = null;
 
 function authErrorCode(err: unknown): string {
   if (err && typeof err === 'object' && 'code' in err) {
@@ -93,7 +100,7 @@ export function useAuth() {
     }
 
     let authGen = 0;
-    const unsub = onAuthStateChanged(auth!, async (firebaseUser) => {
+    const handleAuthUser = async (firebaseUser: User | null) => {
       const gen = ++authGen;
       if (firebaseUser) {
         // Anonymous Coach session. Stay a guest: no users/{uid} read or write,
@@ -106,6 +113,8 @@ export function useAuth() {
           setAuthLoading(false);
           return;
         }
+
+        const upgradingFromGuest = !isDeviceAccount(useStore.getState().currentUser);
 
         // Hold the loading gate. The logged-out screen already has
         // authLoading false, and setCurrentUser would otherwise let
@@ -142,6 +151,11 @@ export function useAuth() {
         setBodyWeightKg(
           parseBodyWeightKg(data.weightKg) ?? loadLocalBodyWeightKg(firebaseUser.uid)
         );
+        if (upgradingFromGuest) {
+          // Leave the guest mock and open My Devices so they can pick a Patch.
+          stopMockPatchSignal();
+          setIsDeviceSelected(false);
+        }
         if (gen !== authGen) return;
         setAuthLoading(false);
         return;
@@ -182,10 +196,49 @@ export function useAuth() {
       setDeviceMac(MOCK_PATCH_MAC);
       setIsDeviceSelected(true);
       setAuthLoading(false);
+    };
+
+    applyAuthUser = handleAuthUser;
+    const unsubAuth = onAuthStateChanged(auth!, (firebaseUser) => {
+      void handleAuthUser(firebaseUser);
+    });
+    // Linking an anonymous Coach session keeps the same uid, so only the ID
+    // token listener sees the upgrade to a real account.
+    const unsubToken = onIdTokenChanged(auth!, (firebaseUser) => {
+      const storeUser = useStore.getState().currentUser;
+      if (
+        firebaseUser &&
+        !firebaseUser.isAnonymous &&
+        storeUser?.isAnonymous &&
+        storeUser.uid === firebaseUser.uid
+      ) {
+        void handleAuthUser(firebaseUser);
+      }
     });
 
-    return () => unsub();
+    return () => {
+      if (applyAuthUser === handleAuthUser) applyAuthUser = null;
+      unsubAuth();
+      unsubToken();
+    };
   }, [setCurrentUser, setDeviceMac, setAuthLoading, setIsDeviceSelected]);
+}
+
+/**
+ * Publish the current Firebase user into the store.
+ * Needed after linkWithCredential, which does not fire onAuthStateChanged.
+ */
+export async function syncAuthUserFromFirebase(): Promise<void> {
+  if (IS_LOCAL_MODE || !auth) return;
+  const user = auth.currentUser;
+  if (user) {
+    try {
+      await user.reload();
+    } catch (err) {
+      console.warn('[useAuth] reload after account change failed:', err);
+    }
+  }
+  if (applyAuthUser) await applyAuthUser(auth.currentUser);
 }
 
 // ─── Auth Helpers ─────────────────────────────────────────────────────────────
@@ -207,6 +260,7 @@ export async function login(email: string, password: string): Promise<void> {
         current,
         EmailAuthProvider.credential(email, password)
       );
+      await syncAuthUserFromFirebase();
       return;
     } catch (err: unknown) {
       const code = authErrorCode(err);
@@ -216,6 +270,7 @@ export async function login(email: string, password: string): Promise<void> {
       ) {
         await signInWithEmailAndPassword(auth!, email, password);
         useStore.getState().setAuthNotice(GUEST_CHAT_NOT_MERGED);
+        await syncAuthUserFromFirebase();
         return;
       }
       throw err;
@@ -223,6 +278,11 @@ export async function login(email: string, password: string): Promise<void> {
   }
 
   await signInWithEmailAndPassword(auth!, email, password);
+  // A previous anonymous register may already have linked this email.
+  // onAuthStateChanged does not fire again for the same signed-in user.
+  if (!isDeviceAccount(useStore.getState().currentUser)) {
+    await syncAuthUserFromFirebase();
+  }
 }
 
 /**

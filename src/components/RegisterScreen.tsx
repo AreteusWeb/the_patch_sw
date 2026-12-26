@@ -15,6 +15,7 @@ import { IS_LOCAL_MODE } from '../lib/appConfig';
 import { isMockPatchMac } from '../lib/mockPatchSignal';
 import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from '../lib/legalLinks';
 import useStore from '../store/useStore';
+import { syncAuthUserFromFirebase } from '../hooks/useAuth';
 
 const GUEST_CHAT_NOT_MERGED =
   'The guest chat from this browser was not merged into this account.';
@@ -111,6 +112,7 @@ export default function RegisterScreen({ onBackToLogin }: RegisterScreenProps) {
           ) {
             await signInWithEmailAndPassword(auth, email.trim(), password);
             useStore.getState().setAuthNotice(GUEST_CHAT_NOT_MERGED);
+            await syncAuthUserFromFirebase();
             return;
           }
           throw err;
@@ -139,7 +141,9 @@ export default function RegisterScreen({ onBackToLogin }: RegisterScreenProps) {
         ...(registered ? { devices: registered } : {}),
       });
 
-      // onAuthStateChanged in useAuth detects the new user → dashboard
+      // Linking keeps the same uid, so onAuthStateChanged does not fire.
+      // createUserWithEmailAndPassword does; syncing again is harmless.
+      await syncAuthUserFromFirebase();
     } catch (err: unknown) {
       setAcceptedLegal(false);
       const msg = err instanceof Error ? err.message : '';

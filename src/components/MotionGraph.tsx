@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useSyncExternalStore } from 'react';
 import { useDataFreshness } from '../hooks/useDataFreshness';
+import { getMotionActivity, subscribeMotion } from '../lib/motionReading';
 import { paintMotionLane } from '../lib/paintMotionLane';
 import { paintSweepCursor } from '../lib/sweepPaint';
 import { sweepFeed } from '../lib/sweepFeed';
@@ -22,7 +23,9 @@ const MotionGraph: React.FC<{ className?: string; compact?: boolean; sweep?: boo
   sweep = false,
 }) => {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
-  const { isLiveData } = useDataFreshness();
+  const { isLiveData, freshness } = useDataFreshness();
+  const motionActivity = useSyncExternalStore(subscribeMotion, getMotionActivity, getMotionActivity);
+  const activityWashed = freshness === 'STALE';
   const liveRef = React.useRef(isLiveData);
   liveRef.current = isLiveData;
   const sweepRef = React.useRef(sweep);
@@ -82,6 +85,21 @@ const MotionGraph: React.FC<{ className?: string; compact?: boolean; sweep?: boo
         )}
       >
         Motion
+      </span>
+      <span
+        className={cn(
+          'absolute right-1.5 top-0.5 z-10 font-medium tracking-wide',
+          compact ? 'text-[9px]' : 'text-[11px]',
+          activityWashed
+            ? 'text-slate-400 opacity-50'
+            : motionActivity === 'Fallen'
+              ? 'text-[#fb7185]'
+              : motionActivity
+                ? 'text-white'
+                : 'text-slate-500',
+        )}
+      >
+        {motionActivity ?? '--'}
       </span>
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" aria-hidden />
     </div>

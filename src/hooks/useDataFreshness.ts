@@ -54,6 +54,11 @@ export function deriveDataFreshness(args: {
   return 'NO_DATA';
 }
 
+/** Training sessions record only a real Patch LIVE stream. */
+export function canStartTrainingSession(freshness: DataFreshness): boolean {
+  return freshness === 'LIVE';
+}
+
 /**
  * Reactive freshness selector — same source of truth as the header STATUS line.
  */

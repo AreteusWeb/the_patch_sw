@@ -18,7 +18,7 @@ import { useEffect, useRef } from 'react';
 import useStore from '../store/useStore';
 import { IS_LOCAL_MODE } from '../lib/appConfig';
 import { isDeviceAccount } from '../lib/isDeviceAccount';
-import { deriveDataFreshness } from './useDataFreshness';
+import { canStartTrainingSession, deriveDataFreshness } from './useDataFreshness';
 import { getHrZone, getFitnessSessionElapsedSec } from '../utils/fitnessMetrics';
 import {
   allocateTrainingSessionId,
@@ -122,12 +122,26 @@ export function useTrainingSessionPersistence(): void {
         maxHr: result.metrics.maxHr,
         dominantZone: result.metrics.dominantZone,
       });
-    } else {
-      useStore.getState().setFitnessSessionSummary({
-        status: 'too_short',
-        durationSec: result.durationSec,
-      });
+      return;
     }
+
+    const s = useStore.getState();
+    const freshness = deriveDataFreshness({
+      isConnected: s.isConnected,
+      hasRealData: s.hasRealData,
+      isSimulatedStream: s.isSimulatedStream,
+      lastRealDataAt: s.lastRealDataAt,
+    });
+    // Mock never produces LIVE samples. Keep "too short" for a real Patch
+    // that ended before any HR point was captured.
+    if (s.isSimulatedStream || freshness === 'DEMO') {
+      useStore.getState().setFitnessSessionSummary({ status: 'needs_live_patch' });
+      return;
+    }
+    useStore.getState().setFitnessSessionSummary({
+      status: 'too_short',
+      durationSec: result.durationSec,
+    });
   };
 
   // ── Lifecycle: create on Start, sync pause/resume/end ────────────────────
@@ -147,6 +161,18 @@ export function useTrainingSessionPersistence(): void {
       ) {
         pendingRef.current = [];
         sessionSamplesRef.current = [];
+
+        const startState = useStore.getState();
+        const startFreshness = deriveDataFreshness({
+          isConnected: startState.isConnected,
+          hasRealData: startState.hasRealData,
+          isSimulatedStream: startState.isSimulatedStream,
+          lastRealDataAt: startState.lastRealDataAt,
+        });
+        // Real Patch only. Mock must not create a trainingSessions doc.
+        if (!canStartTrainingSession(startFreshness)) {
+          return;
+        }
 
         if (IS_LOCAL_MODE || !uid) {
           // Local: no Firestore doc, but sampling still fills sessionSamplesRef.

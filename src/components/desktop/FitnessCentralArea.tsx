@@ -12,7 +12,7 @@ import { zoneColorForLabel } from '../../lib/sessionSummary';
 import { useFitnessSessionElapsed } from '../../hooks/useFitnessSessionElapsed';
 import { cn } from '../../utils/cn';
 import { uiGreenOn } from './uiGreen';
-import { useDataFreshness } from '../../hooks/useDataFreshness';
+import { canStartTrainingSession, useDataFreshness } from '../../hooks/useDataFreshness';
 import MockSignalButton from '../MockSignalButton';
 import PatchNoDataHint from '../PatchNoDataHint';
 import MockDataBadge from '../MockDataBadge';
@@ -44,6 +44,7 @@ const FitnessCentralArea: React.FC<FitnessCentralAreaProps> = ({ waveforms, mode
   const isLive = historyOffset === 0;
   const showSweep = resolveWaveformMode(mode) === 'sweep' && isLive;
   const { freshness, dimmed, isLiveData } = useDataFreshness();
+  const canStartSession = canStartTrainingSession(freshness);
   const hr = vitals.heartRate.value;
   const zone = getHrZone(hr);
   const fitnessSessionStatus = useStore(s => s.fitnessSessionStatus);
@@ -157,6 +158,15 @@ const FitnessCentralArea: React.FC<FitnessCentralAreaProps> = ({ waveforms, mode
                 <p className="text-sm text-slate-400 animate-pulse">
                   Calculating session summary…
                 </p>
+              ) : fitnessSessionSummary.status === 'needs_live_patch' ? (
+                <div className="space-y-2">
+                  <p className="text-sm text-slate-300">
+                    Sessions are not available with mock data.
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    Training sessions require a live Patch.
+                  </p>
+                </div>
               ) : fitnessSessionSummary.status === 'too_short' ? (
                 <div className="space-y-2">
                   <p className="text-sm text-slate-300">
@@ -235,7 +245,9 @@ const FitnessCentralArea: React.FC<FitnessCentralAreaProps> = ({ waveforms, mode
               </div>
               {fitnessSessionStatus === 'idle' && (
                 <p className="mt-2 text-[10px] text-slate-600">
-                  Press Start Session in the top bar to begin timing your workout.
+                  {canStartSession
+                    ? 'Press Start Session in the top bar to begin timing your workout.'
+                    : 'Training sessions require a live Patch.'}
                 </p>
               )}
             </div>

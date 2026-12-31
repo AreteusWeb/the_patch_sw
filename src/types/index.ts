@@ -127,7 +127,8 @@ export interface AppState {
     | null
     | { status: 'calculating' }
     | { status: 'ready'; durationSec: number; avgHr: number; maxHr: number; dominantZone: string }
-    | { status: 'too_short'; durationSec: number };
+    | { status: 'too_short'; durationSec: number }
+    | { status: 'needs_live_patch' };
   /** Last-7-days Training Load from Firestore trainingSessions (useTrainingLoadSync). */
   trainingLoad: TrainingLoadState;
 }

@@ -284,7 +284,10 @@ const useStore = create<
   setEcgMeasureEnabled: (enabled) =>
     set({ ecgMeasureEnabled: enabled }),
 
-  startFitnessSession: () =>
+  startFitnessSession: () => {
+    // Mock / stale / offline streams cannot record a training session.
+    const { isConnected, hasRealData, isSimulatedStream } = get();
+    if (!isConnected || !hasRealData || isSimulatedStream) return;
     set({
       fitnessSessionStatus: 'recording',
       fitnessSessionStartedAt: Date.now(),
@@ -292,7 +295,8 @@ const useStore = create<
       // Cleared here; useTrainingSessionPersistence assigns the Firestore id.
       fitnessSessionId: null,
       fitnessSessionSummary: null,
-    }),
+    });
+  },
 
   pauseFitnessSession: () => {
     const { fitnessSessionStatus, fitnessSessionStartedAt, fitnessSessionAccumulatedMs } = get();

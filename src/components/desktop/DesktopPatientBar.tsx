@@ -16,7 +16,7 @@ import { openElectrodeGuide } from '../../lib/electrodeGuide';
 import { formatSessionClock } from '../../utils/fitnessMetrics';
 import { useFitnessSessionElapsed } from '../../hooks/useFitnessSessionElapsed';
 import { exportSessionJson } from '../../utils/exportSessionJson';
-import { useDataFreshness } from '../../hooks/useDataFreshness';
+import { canStartTrainingSession, useDataFreshness } from '../../hooks/useDataFreshness';
 import { SHOW_BATTERY } from '../../lib/appConfig';
 import { isDeviceAccount } from '../../lib/isDeviceAccount';
 
@@ -127,6 +127,9 @@ const DesktopPatientBar: React.FC<DesktopPatientBarProps> = ({
   const sessionElapsed = useFitnessSessionElapsed();
   const sessionActive =
     fitnessSessionStatus === 'recording' || fitnessSessionStatus === 'paused';
+  const canStartSession = canStartTrainingSession(freshness);
+  // Guests still tap Start to open sign-in. Signed-in users need a live Patch.
+  const startBlocked = !isGuest && !sessionActive && !canStartSession;
 
   const sessionStatusLabel =
     fitnessSessionStatus === 'recording' ? 'Recording'
@@ -140,6 +143,7 @@ const DesktopPatientBar: React.FC<DesktopPatientBarProps> = ({
       return;
     }
     if (fitnessSessionStatus === 'idle' || fitnessSessionStatus === 'ended') {
+      if (!canStartSession) return;
       startFitnessSession();
       return;
     }
@@ -267,16 +271,20 @@ const DesktopPatientBar: React.FC<DesktopPatientBarProps> = ({
             <button
               type="button"
               onClick={handleFitnessPrimary}
+              disabled={startBlocked}
               className={cn(
                 actionBtnClass,
-                sessionActive && 'border-rose-500/40 text-rose-300 hover:text-rose-200'
+                sessionActive && 'border-rose-500/40 text-rose-300 hover:text-rose-200',
+                startBlocked && 'opacity-40 cursor-not-allowed hover:text-slate-300 hover:border-slate-800'
               )}
               title={
                 sessionActive
                   ? 'End training session'
-                  : fitnessSessionStatus === 'ended'
-                    ? 'Start a new training session'
-                    : 'Start training session'
+                  : startBlocked
+                    ? 'Connect a live Patch to start a session'
+                    : fitnessSessionStatus === 'ended'
+                      ? 'Start a new training session'
+                      : 'Start training session'
               }
             >
               {sessionActive ? <Square size={14} /> : <Play size={14} />}
